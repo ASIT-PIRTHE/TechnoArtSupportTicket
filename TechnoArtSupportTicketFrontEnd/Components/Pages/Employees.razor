@@ -31,7 +31,7 @@
             </div>
             <small class="text-muted d-block mt-1">Manage internal engineering staff, multi-project rosters, multi-tenant operators, and client users with button-level permissions.</small>
         </div>
-        
+
         <!-- Button-Level Permission: Add New User / Employee -->
         @if (CanCreateUser)
         {
@@ -406,7 +406,10 @@
                     <div class="d-flex justify-content-end gap-2 mt-4 pt-3 border-top">
                         <button type="button" class="btn btn-light border" @onclick="ToggleAddMode">Cancel</button>
                         <button type="submit" class="btn btn-success fw-semibold shadow-sm" disabled="@isSubmitting">
-                            @if (isSubmitting) { <span class="spinner-border spinner-border-sm me-2"></span> }
+                            @if (isSubmitting)
+                            {
+                                <span class="spinner-border spinner-border-sm me-2"></span>
+                            }
                             <i class="bi bi-check2-circle me-1"></i>
                             @(string.IsNullOrEmpty(editUserId) ? "Save User & Employee" : "Update Profile")
                         </button>
@@ -475,64 +478,69 @@
     </div>
 
     <style>
-        /* Always-visible clean scrollbar at bottom of table container */
-        .employee-table-container {
-            overflow-x: auto !important;
-            overflow-y: auto !important;
-            max-height: calc(100vh - 280px);
-            min-height: 380px;
-            position: relative;
-            background: #ffffff;
-        }
-        
-        /* Modern, prominent, easy-to-use scrollbar at bottom of table */
-        .employee-table-container::-webkit-scrollbar {
-            height: 12px;
-            width: 8px;
-        }
-        .employee-table-container::-webkit-scrollbar-track {
-            background: #f1f5f9;
-            border-radius: 6px;
-        }
-        .employee-table-container::-webkit-scrollbar-thumb {
-            background: #0d6efd;
-            border-radius: 6px;
-            border: 2px solid #f1f5f9;
-        }
-        .employee-table-container::-webkit-scrollbar-thumb:hover {
-            background: #0b5ed7;
-        }
-        
-        /* Firefox scrollbar */
-        .employee-table-container {
-            scrollbar-width: auto;
-            scrollbar-color: #0d6efd #f1f5f9;
-        }
+            /* Always-visible clean scrollbar at bottom of table container */
+            .employee-table-container {
+                overflow-x: auto !important;
+                overflow-y: auto !important;
+                max-height: calc(100vh - 280px);
+                min-height: 380px;
+                position: relative;
+                background: #ffffff;
+            }
 
-        /* Sticky table header when scrolling vertically */
-        .employee-table-container thead th {
-            position: sticky;
-            top: 0;
-            background-color: #f8f9fa !important;
-            z-index: 10;
-            box-shadow: inset 0 -1px 0 #dee2e6;
-        }
+                /* Modern, prominent, easy-to-use scrollbar at bottom of table */
+                .employee-table-container::-webkit-scrollbar {
+                    height: 12px;
+                    width: 8px;
+                }
 
-        /* Sticky actions column pinned to the right edge */
-        .sticky-action-col {
-            position: sticky;
-            right: 0;
-            background-color: #ffffff;
-            z-index: 8;
-            box-shadow: -3px 0 6px rgba(0, 0, 0, 0.06);
-        }
-        thead th.sticky-action-col {
-            background-color: #f8f9fa !important;
-            z-index: 12;
-        }
-        tr:hover td.sticky-action-col {
-            background-color: #f8f9fa !important;
-        }
+                .employee-table-container::-webkit-scrollbar-track {
+                    background: #f1f5f9;
+                    border-radius: 6px;
+                }
+
+                .employee-table-container::-webkit-scrollbar-thumb {
+                    background: #0d6efd;
+                    border-radius: 6px;
+                    border: 2px solid #f1f5f9;
+                }
+
+                    .employee-table-container::-webkit-scrollbar-thumb:hover {
+                        background: #0b5ed7;
+                    }
+
+            /* Firefox scrollbar */
+            .employee-table-container {
+                scrollbar-width: auto;
+                scrollbar-color: #0d6efd #f1f5f9;
+            }
+
+                /* Sticky table header when scrolling vertically */
+                .employee-table-container thead th {
+                    position: sticky;
+                    top: 0;
+                    background-color: #f8f9fa !important;
+                    z-index: 10;
+                    box-shadow: inset 0 -1px 0 #dee2e6;
+                }
+
+            /* Sticky actions column pinned to the right edge */
+            .sticky-action-col {
+                position: sticky;
+                right: 0;
+                background-color: #ffffff;
+                z-index: 8;
+                box-shadow: -3px 0 6px rgba(0, 0, 0, 0.06);
+            }
+
+            thead th.sticky-action-col {
+                background-color: #f8f9fa !important;
+                z-index: 12;
+            }
+
+            tr:hover td.sticky-action-col {
+                background-color: #f8f9fa !important;
+            }
     </style>
 
     <!-- Desktop & Tablet View: Full Width Responsive Table with Visible Bottom Scrollbar -->
@@ -551,190 +559,190 @@
                         <th style="min-width: 140px;" class="text-end sticky-action-col">Actions</th>
                     </tr>
                 </thead>
-            <tbody>
-                @if (isLoading)
-                {
-                    <tr>
-                        <td colspan="8" class="text-center p-5">
-                            <div class="spinner-border text-primary" role="status"></div>
-                            <div class="text-muted small mt-2">Loading user and employee directory...</div>
-                        </td>
-                    </tr>
-                }
-                else if (DisplayedUserList != null && DisplayedUserList.Any())
-                {
-                    foreach (var user in DisplayedUserList)
+                <tbody>
+                    @if (isLoading)
                     {
-                        var uId = GetPropString(user, "user_id", "id", "UserId", "Id");
-                        var uFullName = GetPropString(user, "full_name", "name", "FullName", "Name");
-                        var uName = GetPropString(user, "username", "userName", "UserName", "email", "Email");
-                        var uRole = GetPropString(user, "role", "Role");
-                        var uDesig = GetPropString(user, "designation", "Designation");
-                        var shiftTimingDisplay = FormatShiftTiming(user);
-                        var isAct = GetPropBool(user, true, "is_active", "IsActive");
-                        var userSalary = GetPropDecimal(user, 0, "gross_salary", "GrossSalary", "salary");
-
                         <tr>
-                            <td>
-                                <div class="fw-bold text-dark">@uFullName</div>
-                                @if (!string.IsNullOrEmpty(uDesig))
-                                {
-                                    <div class="small text-muted"><i class="bi bi-briefcase me-1"></i>@uDesig</div>
-                                }
-                                <span class="badge @(uRole.StartsWith("Client") ? "bg-info text-dark" : "bg-primary") mt-1">@uRole</span>
-                            </td>
-                            <td>
-                                <span class="small font-monospace text-muted">@uName</span>
-                                @{
-                                    var uPhone = GetPropString(user, "phone", "Phone");
-                                }
-                                @if (!string.IsNullOrEmpty(uPhone))
-                                {
-                                    <div class="small text-secondary"><i class="bi bi-telephone me-1"></i>@uPhone</div>
-                                }
-                            </td>
-                            <td>
-                                @if (uRole.StartsWith("Client", StringComparison.OrdinalIgnoreCase))
-                                {
-                                    <span class="text-muted small fst-italic">N/A (Client)</span>
-                                }
-                                else
-                                {
-                                    <span class="badge bg-light text-dark border">
-                                        <i class="bi bi-clock me-1 text-primary"></i>@shiftTimingDisplay
-                                    </span>
-                                }
-                            </td>
-                            <!-- Multi-Tenant Badges -->
-                            <td>
-                                @{
-                                    var tBadges = GetUserTenantNames(user);
-                                }
-                                @if (tBadges.Any())
-                                {
-                                    <div class="d-flex flex-wrap gap-1">
-                                        @foreach (var tBadge in tBadges)
-                                        {
-                                            <span class="badge bg-light text-secondary border small">
-                                                <i class="bi bi-building me-1"></i>@tBadge
-                                            </span>
-                                        }
-                                    </div>
-                                }
-                                else
-                                {
-                                    <span class="badge bg-light text-primary border small"><i class="bi bi-shield-check me-1"></i>Internal</span>
-                                }
-                            </td>
-                            <!-- Multi-Project Badges -->
-                            <td>
-                                @{
-                                    var pBadges = GetUserProjectNames(user);
-                                }
-                                @if (pBadges.Any())
-                                {
-                                    <div class="d-flex flex-wrap gap-1">
-                                        @foreach (var pBadge in pBadges)
-                                        {
-                                            <span class="badge bg-primary-subtle text-primary border border-primary-subtle small fw-semibold">
-                                                <i class="bi bi-kanban me-1"></i>@pBadge
-                                            </span>
-                                        }
-                                    </div>
-                                }
-                                else
-                                {
-                                    <span class="text-muted small">—</span>
-                                }
-                            </td>
-                            <!-- Multi-Module Badges -->
-                            <td>
-                                @{
-                                    var mBadges = GetUserModuleNames(user);
-                                }
-                                @if (mBadges.Any())
-                                {
-                                    <div class="d-flex flex-wrap gap-1">
-                                        @foreach (var mBadge in mBadges)
-                                        {
-                                            <span class="badge bg-info-subtle text-dark border border-info-subtle small">
-                                                <i class="bi bi-diagram-3 me-1 text-info"></i>@mBadge
-                                            </span>
-                                        }
-                                    </div>
-                                }
-                                else
-                                {
-                                    <span class="text-muted small">—</span>
-                                }
-                            </td>
-                            <!-- Status Column -->
-                            <td>
-                                @if (isAct)
-                                {
-                                    <span class="badge bg-success-subtle text-success border border-success-subtle">
-                                        <span class="dot dot-green me-1"></span> Active
-                                    </span>
-                                }
-                                else
-                                {
-                                    <span class="badge bg-secondary-subtle text-secondary border border-secondary-subtle">Inactive</span>
-                                }
-                            </td>
-                            <!-- Button-Level Permission Action Buttons (Sticky Right) -->
-                            <td class="text-end text-nowrap sticky-action-col">
-                                <div class="btn-group btn-group-sm">
-                                    <!-- Print ID Card Button (HR / Admin only) -->
-                                    @if (CanViewIdCard(user))
-                                    {
-                                        <a href="@($"/admin/employees/{(string.IsNullOrEmpty(uId) ? "U1000000001" : uId)}/id-card")" class="btn btn-outline-info" title="Corporate Identity Card">
-                                            <i class="bi bi-person-badge"></i>
-                                        </a>
-                                    }
-
-                                    <!-- Appointment Letter Button (HR / Admin only) -->
-                                    @if (CanViewAppointmentLetter(user))
-                                    {
-                                        <a href="@($"/admin/employees/{(string.IsNullOrEmpty(uId) ? "U1000000001" : uId)}/appointment-letter")" class="btn btn-outline-success" title="Appointment Letter">
-                                            <i class="bi bi-file-earmark-text"></i>
-                                        </a>
-                                    }
-
-                                    <!-- Edit User Button (Authorized Users Only) -->
-                                    @if (CanEditUser(user))
-                                    {
-                                        <button class="btn btn-outline-primary" @onclick='() => StartEditUser(user)' title="Edit Profile">
-                                            <i class="bi bi-pencil"></i>
-                                        </button>
-                                    }
-
-                                    <!-- Toggle Active/Inactive Status Button -->
-                                    @if (CanToggleUserStatus(user))
-                                    {
-                                        <button class="btn @(isAct ? "btn-outline-warning" : "btn-outline-success")" @onclick="() => ToggleUserActiveStatus(user)" title="@(isAct ? "Deactivate User" : "Activate User")">
-                                            <i class="bi @(isAct ? "bi-slash-circle" : "bi-check2-circle")"></i>
-                                        </button>
-                                    }
-                                </div>
+                            <td colspan="8" class="text-center p-5">
+                                <div class="spinner-border text-primary" role="status"></div>
+                                <div class="text-muted small mt-2">Loading user and employee directory...</div>
                             </td>
                         </tr>
                     }
-                }
-                else
-                {
-                    <tr>
-                        <td colspan="8" class="text-center text-muted p-5">
-                            <i class="bi bi-people fs-1 text-secondary opacity-50 d-block mb-2"></i>
-                            <div>No users registered matching your criteria.</div>
-                            @if (!string.IsNullOrEmpty(searchQuery) || !string.IsNullOrEmpty(selectedFilterTenant) || !string.IsNullOrEmpty(selectedFilterProject) || !string.IsNullOrEmpty(selectedFilterRole))
-                            {
-                                <button class="btn btn-outline-secondary btn-sm mt-2" @onclick="ResetFilters">Reset Filters</button>
-                            }
-                        </td>
-                    </tr>
-                }
-            </tbody>
-        </table>
+                    else if (DisplayedUserList != null && DisplayedUserList.Any())
+                    {
+                        foreach (var user in DisplayedUserList)
+                        {
+                            var uId = GetPropString(user, "user_id", "id", "UserId", "Id");
+                            var uFullName = GetPropString(user, "full_name", "name", "FullName", "Name");
+                            var uName = GetPropString(user, "username", "userName", "UserName", "email", "Email");
+                            var uRole = GetPropString(user, "role", "Role");
+                            var uDesig = GetPropString(user, "designation", "Designation");
+                            var shiftTimingDisplay = FormatShiftTiming(user);
+                            var isAct = GetPropBool(user, true, "is_active", "IsActive");
+                            var userSalary = GetPropDecimal(user, 0, "gross_salary", "GrossSalary", "salary");
+
+                            <tr>
+                                <td>
+                                    <div class="fw-bold text-dark">@uFullName</div>
+                                    @if (!string.IsNullOrEmpty(uDesig))
+                                    {
+                                        <div class="small text-muted"><i class="bi bi-briefcase me-1"></i>@uDesig</div>
+                                    }
+                                    <span class="badge @(uRole.StartsWith("Client") ? "bg-info text-dark" : "bg-primary") mt-1">@uRole</span>
+                                </td>
+                                <td>
+                                    <span class="small font-monospace text-muted">@uName</span>
+                                    @{
+                                        var uPhone = GetPropString(user, "phone", "Phone");
+                                    }
+                                    @if (!string.IsNullOrEmpty(uPhone))
+                                    {
+                                        <div class="small text-secondary"><i class="bi bi-telephone me-1"></i>@uPhone</div>
+                                    }
+                                </td>
+                                <td>
+                                    @if (uRole.StartsWith("Client", StringComparison.OrdinalIgnoreCase))
+                                    {
+                                        <span class="text-muted small fst-italic">N/A (Client)</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge bg-light text-dark border">
+                                            <i class="bi bi-clock me-1 text-primary"></i>@shiftTimingDisplay
+                                        </span>
+                                    }
+                                </td>
+                                <!-- Multi-Tenant Badges -->
+                                <td>
+                                    @{
+                                        var tBadges = GetUserTenantNames(user);
+                                    }
+                                    @if (tBadges.Any())
+                                    {
+                                        <div class="d-flex flex-wrap gap-1">
+                                            @foreach (var tBadge in tBadges)
+                                            {
+                                                <span class="badge bg-light text-secondary border small">
+                                                    <i class="bi bi-building me-1"></i>@tBadge
+                                                </span>
+                                            }
+                                        </div>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge bg-light text-primary border small"><i class="bi bi-shield-check me-1"></i>Internal</span>
+                                    }
+                                </td>
+                                <!-- Multi-Project Badges -->
+                                <td>
+                                    @{
+                                        var pBadges = GetUserProjectNames(user);
+                                    }
+                                    @if (pBadges.Any())
+                                    {
+                                        <div class="d-flex flex-wrap gap-1">
+                                            @foreach (var pBadge in pBadges)
+                                            {
+                                                <span class="badge bg-primary-subtle text-primary border border-primary-subtle small fw-semibold">
+                                                    <i class="bi bi-kanban me-1"></i>@pBadge
+                                                </span>
+                                            }
+                                        </div>
+                                    }
+                                    else
+                                    {
+                                        <span class="text-muted small">—</span>
+                                    }
+                                </td>
+                                <!-- Multi-Module Badges -->
+                                <td>
+                                    @{
+                                        var mBadges = GetUserModuleNames(user);
+                                    }
+                                    @if (mBadges.Any())
+                                    {
+                                        <div class="d-flex flex-wrap gap-1">
+                                            @foreach (var mBadge in mBadges)
+                                            {
+                                                <span class="badge bg-info-subtle text-dark border border-info-subtle small">
+                                                    <i class="bi bi-diagram-3 me-1 text-info"></i>@mBadge
+                                                </span>
+                                            }
+                                        </div>
+                                    }
+                                    else
+                                    {
+                                        <span class="text-muted small">—</span>
+                                    }
+                                </td>
+                                <!-- Status Column -->
+                                <td>
+                                    @if (isAct)
+                                    {
+                                        <span class="badge bg-success-subtle text-success border border-success-subtle">
+                                            <span class="dot dot-green me-1"></span> Active
+                                        </span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge bg-secondary-subtle text-secondary border border-secondary-subtle">Inactive</span>
+                                    }
+                                </td>
+                                <!-- Button-Level Permission Action Buttons (Sticky Right) -->
+                                <td class="text-end text-nowrap sticky-action-col">
+                                    <div class="btn-group btn-group-sm">
+                                        <!-- Print ID Card Button (HR / Admin only) -->
+                                        @if (CanViewIdCard(user))
+                                        {
+                                            <a href="@($"/admin/employees/{(string.IsNullOrEmpty(uId) ? "U1000000001" : uId)}/id-card")" class="btn btn-outline-info" title="Corporate Identity Card">
+                                                <i class="bi bi-person-badge"></i>
+                                            </a>
+                                        }
+
+                                        <!-- Appointment Letter Button (HR / Admin only) -->
+                                        @if (CanViewAppointmentLetter(user))
+                                        {
+                                            <a href="@($"/admin/employees/{(string.IsNullOrEmpty(uId) ? "U1000000001" : uId)}/appointment-letter")" class="btn btn-outline-success" title="Appointment Letter">
+                                                <i class="bi bi-file-earmark-text"></i>
+                                            </a>
+                                        }
+
+                                        <!-- Edit User Button (Authorized Users Only) -->
+                                        @if (CanEditUser(user))
+                                        {
+                                            <button class="btn btn-outline-primary" @onclick='() => StartEditUser(user)' title="Edit Profile">
+                                                <i class="bi bi-pencil"></i>
+                                            </button>
+                                        }
+
+                                        <!-- Toggle Active/Inactive Status Button -->
+                                        @if (CanToggleUserStatus(user))
+                                        {
+                                            <button class="btn @(isAct ? "btn-outline-warning" : "btn-outline-success")" @onclick="() => ToggleUserActiveStatus(user)" title="@(isAct ? "Deactivate User" : "Activate User")">
+                                                <i class="bi @(isAct ? "bi-slash-circle" : "bi-check2-circle")"></i>
+                                            </button>
+                                        }
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    }
+                    else
+                    {
+                        <tr>
+                            <td colspan="8" class="text-center text-muted p-5">
+                                <i class="bi bi-people fs-1 text-secondary opacity-50 d-block mb-2"></i>
+                                <div>No users registered matching your criteria.</div>
+                                @if (!string.IsNullOrEmpty(searchQuery) || !string.IsNullOrEmpty(selectedFilterTenant) || !string.IsNullOrEmpty(selectedFilterProject) || !string.IsNullOrEmpty(selectedFilterRole))
+                                {
+                                    <button class="btn btn-outline-secondary btn-sm mt-2" @onclick="ResetFilters">Reset Filters</button>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
         </div>
         <!-- Table Bottom Status & Scroll Helper Bar -->
         <div class="d-flex justify-content-between align-items-center py-2 px-3 bg-light border-top small text-muted">
@@ -1006,7 +1014,7 @@
     private bool IsClientAdmin => CurrentUserRole.Equals("ClientAdmin", StringComparison.OrdinalIgnoreCase);
     private bool IsInternalUser => !IsClientAdmin && !CurrentUserRole.Equals("ClientUser", StringComparison.OrdinalIgnoreCase);
     private bool IsClientUserRole(string? role) =>
-        !string.IsNullOrEmpty(role) && 
+        !string.IsNullOrEmpty(role) &&
         (string.Equals(role, "ClientAdmin", StringComparison.OrdinalIgnoreCase) ||
          string.Equals(role, "ClientUser", StringComparison.OrdinalIgnoreCase));
 
@@ -1072,14 +1080,15 @@
 
             if (activeTenants.Count > 0)
             {
-                return projectList.Where(p => {
+                return projectList.Where(p =>
+                {
                     var tid = GetPropString(p, "tenant_id", "TenantId");
                     return string.IsNullOrEmpty(tid) || activeTenants.Contains(tid);
                 });
             }
 
-            return IsInternalUser 
-                ? projectList 
+            return IsInternalUser
+                ? projectList
                 : projectList.Where(p => string.Equals(GetPropString(p, "tenant_id", "TenantId"), CurrentUserTenantId, StringComparison.OrdinalIgnoreCase));
         }
     }
@@ -1093,7 +1102,8 @@
             // 1. Follow User Tenant Access
             if (!IsInternalUser && !string.IsNullOrEmpty(CurrentUserTenantId))
             {
-                list = list.Where(u => {
+                list = list.Where(u =>
+                {
                     var tid = GetPropString(u, "tenant_id", "TenantId");
                     if (!string.IsNullOrEmpty(tid) && string.Equals(tid, CurrentUserTenantId, StringComparison.OrdinalIgnoreCase))
                         return true;
@@ -1115,14 +1125,16 @@
             {
                 if (selectedFilterTenant == "INTERNAL")
                 {
-                    list = list.Where(u => {
+                    list = list.Where(u =>
+                    {
                         var tid = GetPropString(u, "tenant_id", "TenantId");
                         return string.IsNullOrEmpty(tid) || tid == "00000000-0000-0000-0000-000000000000" || string.Equals(tid, "T001", StringComparison.OrdinalIgnoreCase);
                     });
                 }
                 else
                 {
-                    list = list.Where(u => {
+                    list = list.Where(u =>
+                    {
                         var tid = GetPropString(u, "tenant_id", "TenantId");
                         if (string.Equals(tid, selectedFilterTenant, StringComparison.OrdinalIgnoreCase)) return true;
                         if (u.TryGetProperty("tenants", out var tArr) && tArr.ValueKind == JsonValueKind.Array)
@@ -1141,7 +1153,8 @@
             // 3. Filter by Project Dropdown
             if (!string.IsNullOrEmpty(selectedFilterProject))
             {
-                list = list.Where(u => {
+                list = list.Where(u =>
+                {
                     var pid = GetPropString(u, "project_id", "ProjectId");
                     if (string.Equals(pid, selectedFilterProject, StringComparison.OrdinalIgnoreCase)) return true;
                     if (u.TryGetProperty("projects", out var pArr) && pArr.ValueKind == JsonValueKind.Array)
@@ -1166,7 +1179,8 @@
             if (!string.IsNullOrWhiteSpace(searchQuery))
             {
                 var q = searchQuery.Trim();
-                list = list.Where(u => {
+                list = list.Where(u =>
+                {
                     var name = GetPropString(u, "full_name", "name", "FullName");
                     var username = GetPropString(u, "username", "userName", "email");
                     var phone = GetPropString(u, "phone", "Phone");
@@ -1196,15 +1210,11 @@
     protected override async Task OnInitializedAsync()
     {
         await ResolveUserAuthContext();
-        if (string.IsNullOrEmpty(CurrentUserRole) || (!IsInternalUser && !IsClientAdmin))
-        {
-            return;
-        }
-        try { await LoadDynamicRoles(); } catch {}
-        try { await LoadTenants(); } catch {}
-        try { await LoadProjects(); } catch {}
-        try { await LoadBranches(); } catch {}
-        try { LoadDesignations(); } catch {}
+        try { await LoadDynamicRoles(); } catch { }
+        try { await LoadTenants(); } catch { }
+        try { await LoadProjects(); } catch { }
+        try { await LoadBranches(); } catch { }
+        try { LoadDesignations(); } catch { }
         await LoadUsers();
     }
 
@@ -1213,10 +1223,6 @@
         if (firstRender && (string.IsNullOrEmpty(CurrentUserRole) || userList.Count == 0))
         {
             await ResolveUserAuthContext();
-            if (string.IsNullOrEmpty(CurrentUserRole) || (!IsInternalUser && !IsClientAdmin))
-            {
-                return;
-            }
             await LoadUsers();
             StateHasChanged();
         }
@@ -1226,19 +1232,19 @@
     {
         var authState = await AuthStateProvider.GetAuthenticationStateAsync();
         var user = authState.User;
-        CurrentUserRole = user.FindFirst(ClaimTypes.Role)?.Value 
-            ?? user.FindFirst("role")?.Value 
-            ?? user.FindFirst("Role")?.Value 
+        CurrentUserRole = user.FindFirst(ClaimTypes.Role)?.Value
+            ?? user.FindFirst("role")?.Value
+            ?? user.FindFirst("Role")?.Value
             ?? "";
-        CurrentUserTenantId = user.FindFirst("TenantId")?.Value 
-            ?? user.FindFirst("tenant_id")?.Value 
-            ?? user.FindFirst("Tenant")?.Value 
-            ?? user.FindFirst("tenant")?.Value 
+        CurrentUserTenantId = user.FindFirst("TenantId")?.Value
+            ?? user.FindFirst("tenant_id")?.Value
+            ?? user.FindFirst("Tenant")?.Value
+            ?? user.FindFirst("tenant")?.Value
             ?? "";
-        CurrentUserId = user.FindFirst(ClaimTypes.NameIdentifier)?.Value 
-            ?? user.FindFirst("nameid")?.Value 
-            ?? user.FindFirst("id")?.Value 
-            ?? user.FindFirst("user_id")?.Value 
+        CurrentUserId = user.FindFirst(ClaimTypes.NameIdentifier)?.Value
+            ?? user.FindFirst("nameid")?.Value
+            ?? user.FindFirst("id")?.Value
+            ?? user.FindFirst("user_id")?.Value
             ?? "";
 
         if (!string.IsNullOrEmpty(CurrentUserTenantId) && tenantList.Count > 0)
@@ -1314,7 +1320,7 @@
     private async Task LoadBranches()
     {
         branchList.Clear();
-        var payload = new APIDataAccParms { ProcName = "sp_ticket_operations", ProcID = "GET_BRANCHES" };
+        var payload = new APIDataAccParms { ProcName = "sp_attendance_operations", ProcID = "GET_BRANCHES" };
         var result = await BackendApi.FetchDataAsync(payload);
         if (result.HasValue)
         {
@@ -1351,7 +1357,7 @@
                 }
             }
         }
-        catch {}
+        catch { }
     }
 
     private async Task LoadTenants()
@@ -1359,7 +1365,7 @@
         tenantList.Clear();
         var payload = new APIDataAccParms { ProcID = "GET_TENANTS" };
         var result = await BackendApi.FetchDataAsync(payload);
-        if (result.HasValue) 
+        if (result.HasValue)
         {
             ExtractItems(result.Value, el => tenantList.Add(el));
         }
@@ -1374,14 +1380,15 @@
     {
         projectList.Clear();
         string targetComCod = IsInternalUser ? "" : CurrentUserTenantId;
-        var payload = new APIDataAccParms { 
+        var payload = new APIDataAccParms
+        {
             ProcID = "GET_PROJECTS",
             ComCod = targetComCod,
             parm04 = CurrentUserId,
             parm05 = !string.IsNullOrEmpty(CurrentUserRole) ? CurrentUserRole : "SuperAdmin"
         };
         var result = await BackendApi.FetchDataAsync(payload);
-        if (result.HasValue) 
+        if (result.HasValue)
         {
             ExtractItems(result.Value, el => projectList.Add(el));
         }
@@ -1398,15 +1405,16 @@
             string targetComCod = IsInternalUser ? "" : CurrentUserTenantId;
             string targetRole = !string.IsNullOrEmpty(CurrentUserRole) ? CurrentUserRole : "SuperAdmin";
 
-            var payload = new APIDataAccParms { 
+            var payload = new APIDataAccParms
+            {
                 ProcName = "sp_ticket_operations",
-                ProcID = "GET_USERS", 
-                ComCod = targetComCod, 
+                ProcID = "GET_USERS",
+                ComCod = targetComCod,
                 parm04 = CurrentUserId,
-                parm05 = targetRole 
+                parm05 = targetRole
             };
             var result = await BackendApi.FetchDataAsync(payload);
-            
+
             if (result.HasValue && result.Value.ValueKind == JsonValueKind.Object && result.Value.TryGetProperty("error", out var errEl) && !string.IsNullOrEmpty(errEl.GetString()))
             {
                 userErrorMessage = errEl.GetString()!;
@@ -1605,11 +1613,12 @@
         StateHasChanged();
     }
 
-    private void ToggleAddMode() 
+    private void ToggleAddMode()
     {
         isAddMode = !isAddMode;
         userErrorMessage = "";
-        if (isAddMode) {
+        if (isAddMode)
+        {
             editUserId = null;
             newFullName = "";
             newUsername = "";
@@ -1762,7 +1771,7 @@
         isSubmitting = true;
         userErrorMessage = "";
         StateHasChanged();
-        
+
         if (!string.IsNullOrEmpty(newPassword) && newPassword != confirmPassword)
         {
             userErrorMessage = "Passwords do not match!";
@@ -1820,8 +1829,8 @@
                 modules = selectedModuleIds.ToList()
             };
 
-            var payload = new APIDataAccParms 
-            { 
+            var payload = new APIDataAccParms
+            {
                 ProcID = isEdit ? "UPDATE_USER" : "CREATE_USER",
                 parm01 = isEdit ? editUserId : newUsername,
                 parm02 = newFullName,
@@ -1839,7 +1848,7 @@
 
             var result = await BackendApi.FetchDataAsync(payload);
             string createdOrUpdatedUserId = isEdit ? editUserId! : "";
-            
+
             if (result.HasValue)
             {
                 var resEl = result.Value;
@@ -1955,7 +1964,8 @@
                 using var optimisticDoc = JsonDocument.Parse(optimisticJson);
                 var optimisticEl = optimisticDoc.RootElement.Clone();
 
-                var existingIndex = userList.FindIndex(u => {
+                var existingIndex = userList.FindIndex(u =>
+                {
                     var uid = GetPropString(u, "user_id", "id", "UserId", "Id");
                     var unm = GetPropString(u, "username", "userName", "UserName", "email", "Email");
                     return (!string.IsNullOrEmpty(uid) && uid == createdOrUpdatedUserId) ||
@@ -1966,7 +1976,7 @@
                 else userList.Insert(0, optimisticEl);
             }
             catch { }
-            
+
             // Reset form state
             isAddMode = false;
             newFullName = "";

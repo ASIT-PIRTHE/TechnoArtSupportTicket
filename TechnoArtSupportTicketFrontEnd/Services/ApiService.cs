@@ -375,5 +375,45 @@ namespace TechnoArtSupportTicketFrontEnd.Services
                 return compressedBase64; // Return as-is if it wasn't compressed
             }
         }
+
+        //File upload API
+        public record FileUploadResult(bool Success, string Message, bool Duplicate = false);
+
+        public async Task<FileUploadResult> UploadTicketFileAsync(string ticketNumber, string fileName, Stream content, CancellationToken ct = default)
+        {
+            try
+            {
+                using var form = new MultipartFormDataContent();
+                form.Add(new StringContent(ticketNumber), "ticketNumber");
+
+                var fileContent = new StreamContent(content);
+                fileContent.Headers.ContentType = new MediaTypeHeaderValue("application/octet-stream");
+                form.Add(fileContent, "file", fileName);
+
+                using var response = await _http.PostAsync("api/ticket-files/upload", form, ct);   // <-- _http: see note above
+                var body = await response.Content.ReadAsStringAsync(ct);
+
+                if (!string.IsNullOrWhiteSpace(body) && body.TrimStart().StartsWith("{"))
+                {
+                    using var doc = JsonDocument.Parse(body);
+                    var root = doc.RootElement;
+                    var ok = root.TryGetProperty("success", out var s) && s.ValueKind == JsonValueKind.True;
+                    var msg = root.TryGetProperty("message", out var m) && m.ValueKind == JsonValueKind.String ? m.GetString() ?? "" : "";
+                    var dup = root.TryGetProperty("duplicate", out var d) && d.ValueKind == JsonValueKind.True;
+                    return new FileUploadResult(ok, string.IsNullOrEmpty(msg) ? (ok ? "File uploaded." : "Upload rejected.") : msg, dup);
+                }
+
+                return new FileUploadResult(false, response.StatusCode switch
+                {
+                    System.Net.HttpStatusCode.Unauthorized => "Your session has expired. Please sign in again.",
+                    System.Net.HttpStatusCode.RequestEntityTooLarge => "The file is too large.",
+                    _ => $"Upload failed ({(int)response.StatusCode})."
+                });
+            }
+            catch (Exception ex)
+            {
+                return new FileUploadResult(false, "Upload failed: " + ex.Message);
+            }
+        }
     }
 }

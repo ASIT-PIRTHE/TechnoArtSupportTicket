@@ -27,7 +27,7 @@
 
             <div class="card glass-card rounded-4 overflow-hidden mb-5">
                 <div class="card-body p-3 p-md-5">
-                    
+
                     @if (isSuccess)
                     {
                         <div class="alert alert-success d-flex align-items-sm-center flex-column flex-sm-row p-4 mb-4 border-0 rounded-3 bg-success bg-opacity-10">
@@ -35,6 +35,10 @@
                             <div>
                                 <h5 class="alert-heading fw-bold text-success mb-1">Ticket Created Successfully!</h5>
                                 <p class="mb-0 text-success opacity-75">Your ticket number is <strong class="badge bg-success fs-6 ms-1">@generatedTicketNum</strong></p>
+                                @if (uploadedCount > 0)
+                                {
+                                    <p class="mb-0 mt-1 small text-success opacity-75"><i class="bi bi-paperclip me-1"></i>@uploadedCount file(s) attached.</p>
+                                }
                                 <hr class="border-success opacity-25 my-2">
                                 <p class="mb-0 small text-success opacity-75">The Project Manager and dedicated module team have received your ticket and are tracking it. You can monitor progress on your dashboard.</p>
                             </div>
@@ -51,118 +55,205 @@
                         </div>
                     }
 
-                    <form @onsubmit="SubmitTicket">
-                        <div class="row g-3 mb-4">
-                            <div class="col-12 col-sm-6 @(isClient ? "col-md-4" : "col-md-3")">
-                                <label class="form-label fw-bold text-dark small mb-2">Project <span class="text-danger">*</span></label>
-                                @if (isClient && projects.Count == 1)
+                    @* ---- The ticket exists but some files did not upload: offer a retry instead of losing them ---- *@
+                    @if (uploadRetryPending)
+                    {
+                        <div class="alert alert-warning p-4 border-0 rounded-3">
+                            <h5 class="fw-bold mb-2"><i class="bi bi-exclamation-triangle-fill me-2"></i>Ticket @generatedTicketNum was created, but @FailedFiles.Count file(s) did not upload</h5>
+                            <ul class="small mb-3">
+                                @foreach (var f in FailedFiles)
                                 {
-                                    var onlyP = projects[0];
-                                    var pNm = onlyP.TryGetProperty("name", out var pnmp) ? pnmp.GetString() ?? "" : "";
-                                    var pCd = onlyP.TryGetProperty("code", out var pcdp) ? pcdp.GetString() ?? "" : "";
-                                    <div class="form-control form-control-lg bg-light border-0 fw-semibold text-primary d-flex align-items-center">
-                                        <i class="bi bi-folder-check me-2"></i> @pNm @(!string.IsNullOrEmpty(pCd) ? $"({pCd})" : "")
-                                    </div>
-                                    <input type="hidden" value="@ticketModel.ProjectId" />
+                                    <li><strong>@f.Name</strong> — @f.Error</li>
                                 }
-                                else
-                                {
-                                    <select class="form-select form-select-lg bg-light border-0" value="@ticketModel.ProjectId" @onchange="OnProjectSelected" required>
-                                        <option value="" disabled selected>-- Select a Project --</option>
-                                        @foreach(var project in projects)
-                                        {
-                                            var pId = project.TryGetProperty("project_id", out var pidp) ? pidp.GetString() ?? "" : "";
-                                            var pNm = project.TryGetProperty("name", out var pnmp) ? pnmp.GetString() ?? "" : "";
-                                            var pCd = project.TryGetProperty("code", out var pcdp) ? pcdp.GetString() ?? "" : "";
-                                            <option value="@pId">@pNm (@pCd)</option>
-                                        }
-                                    </select>
-                                }
-                            </div>
-                            <div class="col-12 col-sm-6 @(isClient ? "col-md-4" : "col-md-3")">
-                                <label class="form-label fw-bold text-dark small mb-2">
-                                    <i class="bi bi-diagram-3 text-primary me-1"></i> Module / Dept
-                                </label>
-                                <select class="form-select form-select-lg bg-light border-0" @bind="ticketModel.ModuleId">
-                                    <option value="">-- General / Whole Project --</option>
-                                    @foreach(var mod in projectModules)
+                            </ul>
+                            <div class="d-flex flex-wrap gap-2">
+                                <button type="button" class="btn btn-warning fw-semibold" @onclick="RetryFailedUploads" disabled="@isSubmitting">
+                                    @if (isSubmitting)
                                     {
-                                        var mId = mod.TryGetProperty("module_id", out var midp) ? midp.GetString() ?? "" : "";
-                                        var mNm = mod.TryGetProperty("name", out var mnmp) ? mnmp.GetString() ?? "" : "";
-                                        var mCd = mod.TryGetProperty("code", out var mcdp) ? mcdp.GetString() ?? "" : "";
-                                        <option value="@mId">@mNm (@mCd)</option>
+                                        <span class="spinner-border spinner-border-sm me-2"></span>
                                     }
-                                </select>
+                                    <i class="bi bi-arrow-repeat me-1"></i> Retry upload
+                                </button>
+                                <button type="button" class="btn btn-outline-secondary" @onclick="FinishWithoutRetry" disabled="@isSubmitting">Continue without these files</button>
                             </div>
-                            @if (!isClient)
-                            {
-                                <div class="col-12 col-sm-6 col-md-3">
+                        </div>
+                    }
+                    else
+                    {
+                        <form @onsubmit="SubmitTicket">
+                            <div class="row g-3 mb-4">
+                                <div class="col-12 col-sm-6 @(isClient ? "col-md-4" : "col-md-3")">
+                                    <label class="form-label fw-bold text-dark small mb-2">Project <span class="text-danger">*</span></label>
+                                    @if (isClient && projects.Count == 1)
+                                    {
+                                        var onlyP = projects[0];
+                                        var pNm = onlyP.TryGetProperty("name", out var pnmp) ? pnmp.GetString() ?? "" : "";
+                                        var pCd = onlyP.TryGetProperty("code", out var pcdp) ? pcdp.GetString() ?? "" : "";
+                                        <div class="form-control form-control-lg bg-light border-0 fw-semibold text-primary d-flex align-items-center">
+                                            <i class="bi bi-folder-check me-2"></i> @pNm @(!string.IsNullOrEmpty(pCd) ? $"({pCd})" : "")
+                                        </div>
+                                        <input type="hidden" value="@ticketModel.ProjectId" />
+                                    }
+                                    else
+                                    {
+                                        <select class="form-select form-select-lg bg-light border-0" value="@ticketModel.ProjectId" @onchange="OnProjectSelected" required>
+                                            <option value="" disabled selected>-- Select a Project --</option>
+                                            @foreach (var project in projects)
+                                            {
+                                                var pId = project.TryGetProperty("project_id", out var pidp) ? pidp.GetString() ?? "" : "";
+                                                var pNm = project.TryGetProperty("name", out var pnmp) ? pnmp.GetString() ?? "" : "";
+                                                var pCd = project.TryGetProperty("code", out var pcdp) ? pcdp.GetString() ?? "" : "";
+                                                <option value="@pId">@pNm (@pCd)</option>
+                                            }
+                                        </select>
+                                    }
+                                </div>
+                                <div class="col-12 col-sm-6 @(isClient ? "col-md-4" : "col-md-3")">
                                     <label class="form-label fw-bold text-dark small mb-2">
-                                        <i class="bi bi-person-check text-success me-1"></i> Assign To User / PM
+                                        <i class="bi bi-diagram-3 text-primary me-1"></i> Module / Dept
                                     </label>
-                                    <select class="form-select form-select-lg bg-light border-0" @bind="ticketModel.AssignedToUserId">
-                                        <option value="">-- Unassigned / Auto-Route --</option>
-                                        @foreach(var u in assignableUsers)
+                                    <select class="form-select form-select-lg bg-light border-0" @bind="ticketModel.ModuleId">
+                                        <option value="">-- General / Whole Project --</option>
+                                        @foreach (var mod in projectModules)
                                         {
-                                            var uId = u.TryGetProperty("user_id", out var uidp) ? uidp.GetString() : (u.TryGetProperty("id", out var idp) ? idp.GetString() : "");
-                                            var uNm = u.TryGetProperty("full_name", out var unmp) ? unmp.GetString() : (u.TryGetProperty("name", out var nmp) ? nmp.GetString() : "");
-                                            var uRole = u.TryGetProperty("role", out var urlp) ? urlp.GetString() : "";
-                                            <option value="@uId">@uNm (@uRole)</option>
+                                            var mId = mod.TryGetProperty("module_id", out var midp) ? midp.GetString() ?? "" : "";
+                                            var mNm = mod.TryGetProperty("name", out var mnmp) ? mnmp.GetString() ?? "" : "";
+                                            var mCd = mod.TryGetProperty("code", out var mcdp) ? mcdp.GetString() ?? "" : "";
+                                            <option value="@mId">@mNm (@mCd)</option>
                                         }
                                     </select>
                                 </div>
-                            }
-                            <div class="col-12 col-sm-6 @(isClient ? "col-md-4" : "col-md-3")">
-                                <label class="form-label fw-bold text-dark small mb-2">Priority <span class="text-danger">*</span></label>
-                                <select class="form-select form-select-lg bg-light border-0" @bind="ticketModel.Priority" required>
-                                    <option value="LOW">🔵 Low</option>
-                                    <option value="MEDIUM">🟢 Medium</option>
-                                    <option value="HIGH">🟠 High</option>
-                                    <option value="CRITICAL">🔴 Critical</option>
-                                </select>
-                            </div>
-                        </div>
-
-                        <div class="mb-4">
-                            <label class="form-label fw-bold text-dark small mb-2">Subject / Issue Summary <span class="text-danger">*</span></label>
-                            <input type="text" class="form-control form-control-lg bg-light border-0" placeholder="Briefly describe the problem..." @bind="ticketModel.Subject" required />
-                        </div>
-
-                        <div class="mb-4">
-                            <div class="d-flex justify-content-between align-items-center mb-2">
-                                <label class="form-label fw-bold text-dark small mb-0">Detailed Description <span class="text-danger">*</span></label>
-                                <span class="small text-muted">@(ticketModel.Description?.Length ?? 0) characters</span>
-                            </div>
-                            <textarea class="form-control form-control-lg bg-light border-0" rows="6" placeholder="Please provide detailed steps to reproduce, errors, expected behavior..." @bind="ticketModel.Description" @bind:event="oninput" required></textarea>
-                            <div class="form-text mt-1 text-muted small"><i class="bi bi-info-circle me-1"></i>Specific error messages and reproduction steps help the team resolve tickets faster.</div>
-                        </div>
-                        
-                        <div class="mb-5">
-                            <label class="form-label fw-bold text-dark small mb-2"><i class="bi bi-image me-1"></i> Screenshot / Attachments (Optional)</label>
-                            <InputFile class="form-control form-control-lg bg-light border-0" OnChange="HandleFilesSelected" accept="image/*" multiple />
-                            <div class="d-flex justify-content-between align-items-center mt-2">
-                                <div class="form-text"><small>Max 5 files, 5MB each</small></div>
-                                @if (selectedAttachments.Count > 0)
+                                @if (!isClient)
                                 {
-                                    <span class="badge bg-primary">@selectedAttachments.Count file(s) attached</span>
+                                    <div class="col-12 col-sm-6 col-md-3">
+                                        <label class="form-label fw-bold text-dark small mb-2">
+                                            <i class="bi bi-person-check text-success me-1"></i> Assign To User / PM
+                                        </label>
+                                        <select class="form-select form-select-lg bg-light border-0" @bind="ticketModel.AssignedToUserId">
+                                            <option value="">-- Unassigned / Auto-Route --</option>
+                                            @foreach (var u in assignableUsers)
+                                            {
+                                                var uId = u.TryGetProperty("user_id", out var uidp) ? uidp.GetString() : (u.TryGetProperty("id", out var idp) ? idp.GetString() : "");
+                                                var uNm = u.TryGetProperty("full_name", out var unmp) ? unmp.GetString() : (u.TryGetProperty("name", out var nmp) ? nmp.GetString() : "");
+                                                var uRole = u.TryGetProperty("role", out var urlp) ? urlp.GetString() : "";
+                                                <option value="@uId">@uNm (@uRole)</option>
+                                            }
+                                        </select>
+                                    </div>
+                                }
+                                <div class="col-12 col-sm-6 @(isClient ? "col-md-4" : "col-md-3")">
+                                    <label class="form-label fw-bold text-dark small mb-2">Priority <span class="text-danger">*</span></label>
+                                    <select class="form-select form-select-lg bg-light border-0" @bind="ticketModel.Priority" required>
+                                        <option value="LOW">🔵 Low</option>
+                                        <option value="MEDIUM">🟢 Medium</option>
+                                        <option value="HIGH">🟠 High</option>
+                                        <option value="CRITICAL">🔴 Critical</option>
+                                    </select>
+                                </div>
+                            </div>
+
+                            <div class="mb-4">
+                                <label class="form-label fw-bold text-dark small mb-2">Subject / Issue Summary <span class="text-danger">*</span></label>
+                                <input type="text" class="form-control form-control-lg bg-light border-0" placeholder="Briefly describe the problem..." @bind="ticketModel.Subject" required />
+                            </div>
+
+                            <div class="mb-4">
+                                <div class="d-flex justify-content-between align-items-center mb-2">
+                                    <label class="form-label fw-bold text-dark small mb-0">Detailed Description <span class="text-danger">*</span></label>
+                                    <span class="small text-muted">@(ticketModel.Description?.Length ?? 0) characters</span>
+                                </div>
+                                <textarea class="form-control form-control-lg bg-light border-0" rows="6" placeholder="Please provide detailed steps to reproduce, errors, expected behavior..." @bind="ticketModel.Description" @bind:event="oninput" required></textarea>
+                                <div class="form-text mt-1 text-muted small"><i class="bi bi-info-circle me-1"></i>Specific error messages and reproduction steps help the team resolve tickets faster.</div>
+                            </div>
+
+                            <!-- Attachments -->
+                            <div class="mb-5">
+                                <div class="d-flex justify-content-between align-items-center mb-2">
+                                    <label class="form-label fw-bold text-dark small mb-0"><i class="bi bi-paperclip me-1"></i> Screenshots & Files (Optional)</label>
+                                    @if (pendingFiles.Count > 0)
+                                    {
+                                        <span class="small text-muted">@pendingFiles.Count / @MaxFiles files · @FormatSize(TotalBytes) / @FormatSize(MaxTotalBytes)</span>
+                                    }
+                                </div>
+
+                                <div class="drop-zone @(pendingFiles.Count >= MaxFiles ? "drop-zone-full" : "") rounded-3 text-center p-4">
+                                    @* The real input covers the whole box, so click AND drag-and-drop both work. @key resets it after each pick. *@
+                                    <InputFile @key="inputKey" OnChange="HandleFilesSelected" accept="@AcceptAttr" multiple disabled="@(pendingFiles.Count >= MaxFiles || isSubmitting)" />
+                                    <i class="bi bi-cloud-arrow-up fs-2 text-primary"></i>
+                                    <div class="fw-semibold">
+                                        @(pendingFiles.Count >= MaxFiles ? "Maximum number of files reached" : "Click to choose files, or drag them here")
+                                    </div>
+                                    <div class="small text-muted">
+                                        Up to @MaxFiles files, @FormatSize(MaxFileBytes) each (@FormatSize(MaxTotalBytes) in total).
+                                        Images, PDF, Word, Excel, TXT, CSV, LOG.
+                                    </div>
+                                </div>
+
+                                @foreach (var w in attachmentWarnings)
+                                {
+                                    <div class="small text-danger mt-2"><i class="bi bi-exclamation-circle me-1"></i>@w</div>
+                                }
+
+                                @if (pendingFiles.Count > 0)
+                                {
+                                    <div class="row g-3 mt-1">
+                                        @foreach (var f in pendingFiles)
+                                        {
+                                            <div class="col-6 col-md-4">
+                                                <div class="file-card border rounded-3 overflow-hidden h-100 bg-white">
+                                                    <div class="file-thumb d-flex align-items-center justify-content-center bg-light"
+                                                         style="@(f.IsImage ? "cursor:zoom-in;" : "")"
+                                                         @onclick="() => OpenPreview(f)">
+                                                        @if (f.IsImage)
+                                                        {
+                                                            <img src="@f.PreviewUrl" alt="@f.Name" />
+                                                        }
+                                                        else
+                                                        {
+                                                            <i class="bi @IconFor(f.Extension) fs-1 text-secondary"></i>
+                                                        }
+                                                    </div>
+                                                    <div class="p-2">
+                                                        <div class="small fw-semibold text-truncate" title="@f.Name">@f.Name</div>
+                                                        <div class="d-flex justify-content-between align-items-center">
+                                                            <span class="small text-muted">@FormatSize(f.Size)</span>
+                                                            <button type="button" class="btn btn-sm btn-outline-danger py-0 px-2" title="Remove" @onclick="() => RemoveFile(f)" disabled="@isSubmitting">
+                                                                <i class="bi bi-x-lg"></i>
+                                                            </button>
+                                                        </div>
+                                                        @if (isSubmitting && !string.IsNullOrEmpty(f.State))
+                                                        {
+                                                            <div class="small mt-1 @(f.State == "Uploaded" ? "text-success" : (f.State == "Failed" ? "text-danger" : "text-muted"))">@f.State</div>
+                                                        }
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        }
+                                    </div>
+                                    <div class="mt-2">
+                                        <button type="button" class="btn btn-link btn-sm text-danger p-0" @onclick="ClearFiles" disabled="@isSubmitting">Remove all files</button>
+                                    </div>
                                 }
                             </div>
-                        </div>
 
-                        <div class="d-flex flex-column-reverse flex-sm-row align-items-stretch align-items-sm-center justify-content-between gap-3 pt-3 border-top">
-                            <button type="button" class="btn btn-link text-muted text-decoration-none fw-semibold" @onclick='() => NavigationManager.NavigateTo("/")'>
-                                <i class="bi bi-arrow-left me-1"></i> Cancel
-                            </button>
-                            <button type="submit" class="btn btn-primary btn-lg rounded-pill px-5 fw-bold shadow-sm" disabled="@isSubmitting">
-                                @if(isSubmitting) { 
-                                    <span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span> 
-                                    <span>Submitting...</span>
-                                } else {
-                                    <span>Submit Ticket <i class="bi bi-send ms-2"></i></span>
-                                }
-                            </button>
-                        </div>
-                    </form>
+                            <div class="d-flex flex-column-reverse flex-sm-row align-items-stretch align-items-sm-center justify-content-between gap-3 pt-3 border-top">
+                                <button type="button" class="btn btn-link text-muted text-decoration-none fw-semibold" @onclick='() => NavigationManager.NavigateTo("/")'>
+                                    <i class="bi bi-arrow-left me-1"></i> Cancel
+                                </button>
+                                <button type="submit" class="btn btn-primary btn-lg rounded-pill px-5 fw-bold shadow-sm" disabled="@isSubmitting">
+                                    @if (isSubmitting)
+                                    {
+                                        <span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>
+                                        <span>@(string.IsNullOrEmpty(progressText) ? "Submitting..." : progressText)</span>
+                                    }
+                                    else
+                                    {
+                                        <span>Submit Ticket <i class="bi bi-send ms-2"></i></span>
+                                    }
+                                </button>
+                            </div>
+                        </form>
+                    }
 
                 </div>
             </div>
@@ -170,13 +261,25 @@
     </div>
 </div>
 
+@* ---- Full-size image preview ---- *@
+@if (previewFile != null)
+{
+    <div class="lightbox" @onclick="ClosePreview">
+        <div class="lightbox-inner" @onclick:stopPropagation="true">
+            <button type="button" class="btn btn-light btn-sm lightbox-close" @onclick="ClosePreview"><i class="bi bi-x-lg"></i></button>
+            <img src="@previewFile.PreviewUrl" alt="@previewFile.Name" />
+            <div class="text-white small mt-2 text-center">@previewFile.Name · @FormatSize(previewFile.Size)</div>
+        </div>
+    </div>
+}
+
 <style>
     @@import url('https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap');
 
     .container-fluid {
         font-family: 'Outfit', sans-serif;
     }
-    
+
     .glass-card {
         background: #ffffff;
         border: 1px solid rgba(0, 0, 0, 0.05);
@@ -200,13 +303,94 @@
         transition: all 0.2s ease;
     }
 
-    .btn-primary:hover {
-        transform: translateY(-2px);
-        box-shadow: 0 6px 20px rgba(37, 99, 235, 0.35) !important;
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(37, 99, 235, 0.35) !important;
+        }
+
+    .drop-zone {
+        position: relative;
+        border: 2px dashed #bfdbfe;
+        background: #f8fbff;
+        transition: background 0.15s ease, border-color 0.15s ease;
+    }
+
+        .drop-zone:hover {
+            background: #eff6ff;
+            border-color: #3b82f6;
+        }
+
+    .drop-zone-full {
+        background: #f3f4f6;
+        border-color: #d1d5db;
+    }
+
+    .drop-zone input[type=file] {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        opacity: 0;
+        cursor: pointer;
+    }
+
+    .drop-zone-full input[type=file] {
+        cursor: not-allowed;
+    }
+
+    .file-thumb {
+        height: 110px;
+    }
+
+        .file-thumb img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+    .lightbox {
+        position: fixed;
+        inset: 0;
+        z-index: 2000;
+        background: rgba(0, 0, 0, 0.8);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 16px;
+    }
+
+    .lightbox-inner {
+        position: relative;
+        max-width: 95vw;
+        max-height: 92vh;
+    }
+
+        .lightbox-inner img {
+            max-width: 95vw;
+            max-height: 82vh;
+            border-radius: 8px;
+            display: block;
+            margin: 0 auto;
+        }
+
+    .lightbox-close {
+        position: absolute;
+        top: -12px;
+        right: -12px;
+        border-radius: 50%;
     }
 </style>
 
 @code {
+    // ---- attachment limits (the database enforces the same ones) ----
+    private const int MaxFiles = 5;
+    private const long MaxFileBytes = 5L * 1024 * 1024;     // 5 MB per file
+    private const long MaxTotalBytes = 15L * 1024 * 1024;   // 15 MB per submission
+    private static readonly string[] AllowedExtensions =
+        { "jpg", "jpeg", "png", "gif", "webp", "pdf", "doc", "docx", "xls", "xlsx", "txt", "csv", "log" };
+    private static readonly string[] ImageExtensions = { "jpg", "jpeg", "png", "gif", "webp" };
+    private static string AcceptAttr => string.Join(",", AllowedExtensions.Select(e => "." + e));
+
     private TicketCreateModel ticketModel = new() { Priority = "MEDIUM" };
     private List<JsonElement> projects = new();
     private List<JsonElement> projectModules = new();
@@ -214,14 +398,29 @@
     private bool isSuccess = false;
     private string errorMessage = "";
     private string generatedTicketNum = "";
+    private string progressText = "";
+    private int uploadedCount = 0;
+    private bool uploadRetryPending = false;
 
-    public class SelectedFileAttachment
+    public class PendingFile
     {
-        public string FileName { get; set; } = "";
-        public string MimeType { get; set; } = "";
-        public string Base64Data { get; set; } = "";
+        public Guid Id { get; set; } = Guid.NewGuid();
+        public string Name { get; set; } = "";
+        public string Extension { get; set; } = "";
+        public long Size { get; set; }
+        public IBrowserFile Source { get; set; } = default!;   // streamed to the API at submit time; not held in memory
+        public string PreviewUrl { get; set; } = "";   // small data: URL, images only
+        public bool IsImage { get; set; }
+        public string State { get; set; } = "";        // "", "Uploading...", "Uploaded", "Failed"
+        public string Error { get; set; } = "";
     }
-    private List<SelectedFileAttachment> selectedAttachments = new();
+
+    private List<PendingFile> pendingFiles = new();
+    private List<string> attachmentWarnings = new();
+    private PendingFile? previewFile;
+    private int inputKey = 0;
+    private long TotalBytes => pendingFiles.Sum(f => f.Size);
+    private List<PendingFile> FailedFiles => pendingFiles.Where(f => f.State == "Failed").ToList();
 
     private string tenantId = "";
     private string userId = "";
@@ -286,29 +485,30 @@
         if (user.Identity?.IsAuthenticated == true)
         {
             role = user.FindFirst(ClaimTypes.Role)?.Value ?? "";
-            tenantId = user.FindFirst("TenantId")?.Value 
-                ?? user.FindFirst("tenant_id")?.Value 
+            tenantId = user.FindFirst("TenantId")?.Value
+                ?? user.FindFirst("tenant_id")?.Value
                 ?? "";
-            userId = user.FindFirst(ClaimTypes.NameIdentifier)?.Value 
-                ?? user.FindFirst("id")?.Value 
-                ?? user.FindFirst("userId")?.Value 
-                ?? user.FindFirst(ClaimTypes.Name)?.Value 
-                ?? user.Identity?.Name 
+            userId = user.FindFirst(ClaimTypes.NameIdentifier)?.Value
+                ?? user.FindFirst("id")?.Value
+                ?? user.FindFirst("userId")?.Value
+                ?? user.FindFirst(ClaimTypes.Name)?.Value
+                ?? user.Identity?.Name
                 ?? "";
 
             projects.Clear();
-            var payload = new APIDataAccParms 
-            { 
+            var payload = new APIDataAccParms
+            {
                 ComCod = (role == "SuperAdmin" || role == "MD" || role == "SupportManager" || role == "ProjectManager") ? "" : tenantId,
                 ProcID = "GET_PROJECTS",
                 parm04 = userId,
                 parm05 = role
             };
-            
+
             var result = await BackendApi.FetchDataAsync(payload);
             if (result.HasValue)
             {
-                try {
+                try
+                {
                     void ExtractProjects(JsonElement el)
                     {
                         if (el.ValueKind == JsonValueKind.Array)
@@ -326,8 +526,9 @@
                         }
                     }
                     ExtractProjects(result.Value);
-                } catch { } 
-                
+                }
+                catch { }
+
                 if (projects.Count > 0 && string.IsNullOrEmpty(ticketModel.ProjectId))
                 {
                     ticketModel.ProjectId = projects[0].TryGetProperty("project_id", out var pid) ? pid.GetString() ?? "" : "";
@@ -372,7 +573,8 @@
         var result = await BackendApi.FetchDataAsync(payload);
         if (result.HasValue)
         {
-            try {
+            try
+            {
                 if (result.Value.ValueKind == JsonValueKind.Array)
                 {
                     foreach (var el in result.Value.EnumerateArray()) projectModules.Add(el);
@@ -381,7 +583,8 @@
                 {
                     projectModules.Add(result.Value);
                 }
-            } catch { }
+            }
+            catch { }
 
             // Check if user is pre-assigned to a specific module in this project
             await TryPreselectUserModule();
@@ -392,12 +595,13 @@
     {
         if (projectModules.Count == 0) return;
 
-        try {
+        try
+        {
             var payload = new APIDataAccParms { ProcID = "GET_USERS", ComCod = tenantId, parm05 = role };
             var res = await BackendApi.FetchDataAsync(payload);
             if (res.HasValue && res.Value.ValueKind == JsonValueKind.Array)
             {
-                foreach(var u in res.Value.EnumerateArray())
+                foreach (var u in res.Value.EnumerateArray())
                 {
                     if (u.TryGetProperty("user_id", out var uid) && uid.GetString() == userId)
                     {
@@ -413,8 +617,192 @@
                     }
                 }
             }
-        } catch { }
+        }
+        catch { }
     }
+
+    // =====================================================================
+    //  Attachments
+    // =====================================================================
+
+    private async Task HandleFilesSelected(InputFileChangeEventArgs e)
+    {
+        attachmentWarnings.Clear();
+
+        // Ask for more than MaxFiles so picking too many gives a message instead of an exception.
+        foreach (var file in e.GetMultipleFiles(maximumFileCount: 25))
+        {
+            var name = file.Name;
+            var ext = System.IO.Path.GetExtension(name).TrimStart('.').ToLowerInvariant();
+
+            if (pendingFiles.Count >= MaxFiles)
+            {
+                attachmentWarnings.Add($"\"{name}\" was not added: you can attach at most {MaxFiles} files.");
+                continue;
+            }
+            if (!AllowedExtensions.Contains(ext))
+            {
+                attachmentWarnings.Add($"\"{name}\" was not added: .{(string.IsNullOrEmpty(ext) ? "?" : ext)} files are not allowed.");
+                continue;
+            }
+            if (file.Size == 0)
+            {
+                attachmentWarnings.Add($"\"{name}\" was not added: the file is empty.");
+                continue;
+            }
+            if (file.Size > MaxFileBytes)
+            {
+                attachmentWarnings.Add($"\"{name}\" was not added: it is {FormatSize(file.Size)} and the limit is {FormatSize(MaxFileBytes)} per file.");
+                continue;
+            }
+            if (TotalBytes + file.Size > MaxTotalBytes)
+            {
+                attachmentWarnings.Add($"\"{name}\" was not added: the total would pass {FormatSize(MaxTotalBytes)}.");
+                continue;
+            }
+            if (pendingFiles.Any(p => p.Name == name && p.Size == file.Size))
+            {
+                attachmentWarnings.Add($"\"{name}\" is already attached.");
+                continue;
+            }
+
+            try
+            {
+                var isImage = ImageExtensions.Contains(ext);
+
+                // Preview: let the browser shrink the picture first (about 1000 px), so we never push a
+                // 5 MB image back and forth over the live connection just to draw a thumbnail.
+                var previewUrl = "";
+                if (isImage)
+                {
+                    try
+                    {
+                        var previewMime = ext == "png" ? "image/png" : "image/jpeg";
+                        var small = await file.RequestImageFileAsync(previewMime, 1000, 1000);
+                        using var ps = small.OpenReadStream(3 * 1024 * 1024);
+                        using var pms = new System.IO.MemoryStream();
+                        await ps.CopyToAsync(pms);
+                        previewUrl = $"data:{previewMime};base64,{Convert.ToBase64String(pms.ToArray())}";
+                    }
+                    catch
+                    {
+                        previewUrl = "";   // no preview, the file itself is still attached
+                    }
+                }
+
+                pendingFiles.Add(new PendingFile
+                {
+                    Name = name,
+                    Extension = ext,
+                    Size = file.Size,
+                    Source = file,
+                    IsImage = !string.IsNullOrEmpty(previewUrl),
+                    PreviewUrl = previewUrl
+                });
+            }
+            catch (Exception ex)
+            {
+                attachmentWarnings.Add($"\"{name}\" could not be read: {ex.Message}");
+            }
+        }
+
+        inputKey++;   // reset the file input so the same file can be picked again later
+    }
+
+    private void RemoveFile(PendingFile f)
+    {
+        pendingFiles.Remove(f);
+        if (previewFile?.Id == f.Id) previewFile = null;
+        attachmentWarnings.Clear();
+    }
+
+    private void ClearFiles()
+    {
+        pendingFiles.Clear();
+        previewFile = null;
+        attachmentWarnings.Clear();
+    }
+
+    private void OpenPreview(PendingFile f) { if (f.IsImage) previewFile = f; }
+    private void ClosePreview() => previewFile = null;
+
+    private static string FormatSize(long bytes) =>
+        bytes >= 1024 * 1024 ? $"{bytes / 1024d / 1024d:0.#} MB"
+        : bytes >= 1024 ? $"{bytes / 1024d:0.#} KB"
+        : $"{bytes} B";
+
+    private static string IconFor(string ext) => ext switch
+    {
+        "pdf" => "bi-file-earmark-pdf",
+        "doc" or "docx" => "bi-file-earmark-word",
+        "xls" or "xlsx" or "csv" => "bi-file-earmark-excel",
+        _ => "bi-file-earmark-text"
+    };
+
+    // Uploads every file that is not yet "Uploaded". One file per request keeps each request small.
+    private async Task UploadPendingFiles(string ticketNumber)
+    {
+        var todo = pendingFiles.Where(f => f.State != "Uploaded").ToList();
+        var n = 0;
+        foreach (var f in todo)
+        {
+            n++;
+            progressText = $"Uploading file {n} of {todo.Count}...";
+            f.State = "Uploading...";
+            f.Error = "";
+            StateHasChanged();
+
+            try
+            {
+                // The file goes straight to the API as a normal file upload (multipart). The API saves it on its
+                // storage folder and records only the path and details in the database.
+                await using var stream = f.Source.OpenReadStream(MaxFileBytes);
+                var res = await BackendApi.UploadTicketFileAsync(ticketNumber, f.Name, stream);
+
+                if (res.Success)
+                {
+                    f.State = "Uploaded";
+                }
+                else
+                {
+                    f.State = "Failed";
+                    f.Error = res.Message;
+                }
+            }
+            catch (Exception ex)
+            {
+                f.State = "Failed";
+                f.Error = ex.Message;
+            }
+        }
+        uploadedCount = pendingFiles.Count(f => f.State == "Uploaded");
+        progressText = "";
+    }
+
+    private async Task RetryFailedUploads()
+    {
+        isSubmitting = true;
+        try
+        {
+            await UploadPendingFiles(generatedTicketNum);
+            if (!pendingFiles.Any(f => f.State == "Failed"))
+            {
+                uploadRetryPending = false;
+                ClearFiles();
+            }
+        }
+        finally { isSubmitting = false; }
+    }
+
+    private void FinishWithoutRetry()
+    {
+        uploadRetryPending = false;
+        ClearFiles();
+    }
+
+    // =====================================================================
+    //  Submit
+    // =====================================================================
 
     private async Task SubmitTicket()
     {
@@ -427,6 +815,8 @@
         isSubmitting = true;
         errorMessage = "";
         isSuccess = false;
+        uploadedCount = 0;
+        progressText = "Creating ticket...";
 
         try
         {
@@ -443,11 +833,11 @@
             var param = new APIDataAccParms
             {
                 ComCod = effectiveComCod,
-                ProcID = "CREATE_TICKET",            
-                parmJson1 = jsonbExtendedData,       
-                parm01 = ticketModel.ProjectId,      
-                parm02 = ticketModel.Subject,        
-                parm03 = ticketModel.Priority,       
+                ProcID = "CREATE_TICKET",
+                parmJson1 = jsonbExtendedData,
+                parm01 = ticketModel.ProjectId,
+                parm02 = ticketModel.Subject,
+                parm03 = ticketModel.Priority,
                 parm04 = userId,
                 parm05 = role,
                 parm06 = ticketModel.Description,
@@ -458,9 +848,10 @@
             var result = await BackendApi.FetchDataAsync(param);
 
             JsonElement rootEl = default;
-            if (result.HasValue)
+            var unwrapped = Unwrap(result);
+            if (unwrapped.HasValue)
             {
-                var val = result.Value;
+                var val = unwrapped.Value;
                 if (val.ValueKind == JsonValueKind.Object)
                 {
                     if (val.TryGetProperty("Table", out var tbl) && tbl.ValueKind == JsonValueKind.Array && tbl.GetArrayLength() > 0)
@@ -497,12 +888,12 @@
 
             if (isOpSuccess)
             {
-                generatedTicketNum = rootEl.TryGetProperty("ticket_number", out var numEl) 
-                    ? (numEl.GetString() ?? "TIC-" + DateTime.Now.ToString("yyyyMMddHHmmss")) 
-                    : (rootEl.TryGetProperty("ticket_id", out var tidEl) 
-                        ? (tidEl.GetString() ?? "TIC-" + DateTime.Now.ToString("yyyyMMddHHmmss")) 
+                generatedTicketNum = rootEl.TryGetProperty("ticket_number", out var numEl)
+                    ? (numEl.GetString() ?? "TIC-" + DateTime.Now.ToString("yyyyMMddHHmmss"))
+                    : (rootEl.TryGetProperty("ticket_id", out var tidEl)
+                        ? (tidEl.GetString() ?? "TIC-" + DateTime.Now.ToString("yyyyMMddHHmmss"))
                         : "TIC-" + DateTime.Now.ToString("yyyyMMddHHmmss"));
-                
+
                 // If user/PM assignment was selected, trigger explicit assignment
                 if (!string.IsNullOrEmpty(ticketModel.AssignedToUserId))
                 {
@@ -522,32 +913,34 @@
                     catch { }
                 }
 
-                // Upload all selected attachments
-                foreach (var att in selectedAttachments)
+                // Attachments: upload now that the ticket number exists
+                if (pendingFiles.Count > 0)
                 {
-                    try {
-                        var filePayload = new APIDataAccParms
-                        {
-                            ComCod = effectiveComCod, ProcID = "UPLOAD_FILE", ProcName = "support.sp_ticket_files", 
-                            parmJson1 = att.Base64Data, parm06 = att.Base64Data, parm01 = generatedTicketNum, parm02 = att.FileName, parm03 = att.MimeType,
-                            parm04 = userId, parm05 = role
-                        };
-                        await BackendApi.FetchDataAsync(filePayload);
-                    } catch { }
+                    await UploadPendingFiles(generatedTicketNum);
                 }
-                selectedAttachments.Clear();
 
                 isSuccess = true;
                 ticketModel = new() { Priority = "MEDIUM", ProjectId = "", ModuleId = "", Subject = "", Description = "", AssignedToUserId = "" };
+
+                if (pendingFiles.Any(f => f.State == "Failed"))
+                {
+                    // keep only the failed files, so the user can retry them against this ticket
+                    pendingFiles.RemoveAll(f => f.State == "Uploaded");
+                    uploadRetryPending = true;
+                }
+                else
+                {
+                    ClearFiles();
+                }
             }
             else
             {
                 var serverError = "API rejected the operation.";
                 if (rootEl.ValueKind == JsonValueKind.Object)
                 {
-                    if (rootEl.TryGetProperty("error", out var e) && !string.IsNullOrEmpty(e.GetString())) serverError = e.GetString()!;
-                    else if (rootEl.TryGetProperty("errormessage", out var em) && !string.IsNullOrEmpty(em.GetString())) serverError = em.GetString()!;
-                    else if (rootEl.TryGetProperty("message", out var msg) && !string.IsNullOrEmpty(msg.GetString())) serverError = msg.GetString()!;
+                    if (rootEl.TryGetProperty("error", out var e) && e.ValueKind == JsonValueKind.String && !string.IsNullOrEmpty(e.GetString())) serverError = e.GetString()!;
+                    else if (rootEl.TryGetProperty("errormessage", out var em) && em.ValueKind == JsonValueKind.String && !string.IsNullOrEmpty(em.GetString())) serverError = em.GetString()!;
+                    else if (rootEl.TryGetProperty("message", out var msg) && msg.ValueKind == JsonValueKind.String && !string.IsNullOrEmpty(msg.GetString())) serverError = msg.GetString()!;
                 }
                 errorMessage = "Failed to create the ticket. " + serverError;
             }
@@ -556,27 +949,32 @@
         {
             errorMessage = "A connection error occurred: " + ex.Message;
         }
-
-        isSubmitting = false;
+        finally
+        {
+            progressText = "";
+            isSubmitting = false;
+        }
     }
 
-    private async Task HandleFilesSelected(InputFileChangeEventArgs e)
+    // Accepts a plain value or the project's { result_json: "..." } wrapper.
+    private static JsonElement? Unwrap(JsonElement? res)
     {
-        selectedAttachments.Clear();
-        foreach (var file in e.GetMultipleFiles(5))
+        if (!res.HasValue) return null;
+        var el = res.Value;
+
+        if (el.ValueKind == JsonValueKind.Array && el.GetArrayLength() > 0
+            && el[0].ValueKind == JsonValueKind.Object && el[0].TryGetProperty("result_json", out var first))
+            el = first;
+        else if (el.ValueKind == JsonValueKind.Object && el.TryGetProperty("result_json", out var obj))
+            el = obj;
+
+        if (el.ValueKind == JsonValueKind.String)
         {
-            if (file != null && file.Size <= 1024 * 1024 * 5)
-            {
-                using var stream = file.OpenReadStream(1024 * 1024 * 5);
-                using var ms = new System.IO.MemoryStream();
-                await stream.CopyToAsync(ms);
-                selectedAttachments.Add(new SelectedFileAttachment
-                {
-                    FileName = file.Name,
-                    MimeType = file.ContentType,
-                    Base64Data = Convert.ToBase64String(ms.ToArray())
-                });
-            }
+            var s = el.GetString();
+            if (string.IsNullOrWhiteSpace(s)) return null;
+            using var doc = JsonDocument.Parse(s);
+            return doc.RootElement.Clone();
         }
+        return el;
     }
 }
