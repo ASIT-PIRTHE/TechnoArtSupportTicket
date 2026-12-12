@@ -14,7 +14,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyCompanyAttribute("TechnoArtSupportTicketFrontEnd")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Debug")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+8e5540079ee0781e1ede98d5774c514469426b0e")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+eec7224a3af22fb8f7d25c01d64778187f189f04")]
 [assembly: System.Reflection.AssemblyProductAttribute("TechnoArtSupportTicketFrontEnd")]
 [assembly: System.Reflection.AssemblyTitleAttribute("TechnoArtSupportTicketFrontEnd")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]

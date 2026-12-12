@@ -43,7 +43,8 @@ else
                     var taskId = GetPropString(task, "task_id", "TaskId", "id", "Id");
                     var tName = GetPropString(task, "name", "Name", "task_name");
                     var tNum = GetPropString(task, "ticket_number", "TicketNumber", "ticket_num");
-                    var asgn = GetPropString(task, "assigned_to", "AssignedTo");
+                    @* var asgn = GetPropString(task, "assigned_to", "AssignedTo"); *@
+                    var asgn = GetPropString(task, "assigned_to_name", "assigned_to", "AssignedTo");
                     var initials = asgn.Length >= 2 ? asgn[..2].ToUpper() : "ME";
 
                     <div class="card shadow-sm border-0 mb-3 border-start border-4 border-secondary task-card">

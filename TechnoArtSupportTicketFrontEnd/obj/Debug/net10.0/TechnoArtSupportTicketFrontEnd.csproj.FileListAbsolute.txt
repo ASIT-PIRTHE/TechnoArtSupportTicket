@@ -145,7 +145,6 @@ F:\Support_Ticket\TechnoArtSupportTicket\TechnoArtSupportTicketFrontEnd\obj\Debu
 F:\Support_Ticket\TechnoArtSupportTicket\TechnoArtSupportTicketFrontEnd\obj\Debug\net10.0\staticwebassets.development.json
 F:\Support_Ticket\TechnoArtSupportTicket\TechnoArtSupportTicketFrontEnd\obj\Debug\net10.0\staticwebassets.build.endpoints.json
 F:\Support_Ticket\TechnoArtSupportTicket\TechnoArtSupportTicketFrontEnd\obj\Debug\net10.0\swae.build.ex.cache
-F:\Support_Ticket\TechnoArtSupportTicket\TechnoArtSupportTicketFrontEnd\obj\Debug\net10.0\staticwebassets.upToDateCheck.txt
 F:\Support_Ticket\TechnoArtSupportTicket\TechnoArtSupportTicketFrontEnd\obj\Debug\net10.0\TechnoAr.72CEAF10.Up2Date
 F:\Support_Ticket\TechnoArtSupportTicket\TechnoArtSupportTicketFrontEnd\obj\Debug\net10.0\TechnoArtSupportTicketFrontEnd.dll
 F:\Support_Ticket\TechnoArtSupportTicket\TechnoArtSupportTicketFrontEnd\obj\Debug\net10.0\refint\TechnoArtSupportTicketFrontEnd.dll
@@ -153,3 +152,4 @@ F:\Support_Ticket\TechnoArtSupportTicket\TechnoArtSupportTicketFrontEnd\obj\Debu
 F:\Support_Ticket\TechnoArtSupportTicket\TechnoArtSupportTicketFrontEnd\obj\Debug\net10.0\TechnoArtSupportTicketFrontEnd.genruntimeconfig.cache
 F:\Support_Ticket\TechnoArtSupportTicket\TechnoArtSupportTicketFrontEnd\obj\Debug\net10.0\ref\TechnoArtSupportTicketFrontEnd.dll
 F:\Support_Ticket\TechnoArtSupportTicket\TechnoArtSupportTicketFrontEnd\obj\Debug\net10.0\compressed\bidkdbwrxw-{0}-tgl9mdbsx5-tgl9mdbsx5.gz
+F:\Support_Ticket\TechnoArtSupportTicket\TechnoArtSupportTicketFrontEnd\obj\Debug\net10.0\staticwebassets.upToDateCheck.txt

@@ -15,20 +15,26 @@
 }
 else if (taskData == null)
 {
-    <div class="alert alert-danger m-4">Task not found or permission denied.</div>
+    <div class="alert alert-danger m-4">
+        Task not found or permission denied.
+        @* TEMPORARY DEBUG OUTPUT - remove once the issue is fixed *@
+        <pre class="small mt-2 mb-0" style="white-space:pre-wrap">@debugRaw</pre>
+    </div>
 }
 else
 {
-    var status = GetPropString(taskData, "status", "Status");
+    var status = GetPropString(taskData, "status", "Status").ToUpperInvariant();
     if (string.IsNullOrEmpty(status)) status = "TODO";
-    var assignee = GetPropString(taskData, "assigned_to", "AssignedTo", "assigned_to_name");
+    @* var assignee = GetPropString(taskData, "assigned_to", "AssignedTo", "assigned_to_name"); *@
+    var assignee = GetPropString(taskData, "assigned_to_name", "AssignedTo", "assigned_to");
     if (string.IsNullOrEmpty(assignee)) assignee = "Unknown";
     var initials = assignee.Length >= 2 ? assignee[..2].ToUpper() : "?";
     var rejReason = GetPropString(taskData, "rejection_reason", "RejectionReason");
-    var ticketNumber = GetPropString(taskData, "ticket_number", "TicketNumber");
-    var taskName = GetPropString(taskData, "name", "Name", "title");
-    
-    var statusColor = status switch {
+    var ticketNumber = GetPropString(taskData, "ticket_number", "TicketNumber", "ticket_num");
+    var taskName = GetPropString(taskData, "name", "Name", "title", "task_name");
+
+    var statusColor = status switch
+    {
         "TODO" => "secondary",
         "IN_PROGRESS" => "primary",
         "COMPLETED" => "info",
@@ -83,7 +89,11 @@ else
                             }
                         </div>
                     }
-                    else { <p class="text-muted small mb-4">No work logs yet.</p> }
+                    else
+                    {
+
+                        <p class="text-muted small mb-4">No work logs yet.</p>
+                    }
 
                     <!-- Team Member Actions -->
                     <AuthorizeView Roles="TeamMember,ProjectManager,SuperAdmin">
@@ -206,6 +216,7 @@ else
     private bool actionSuccess = false;
     private bool showRejectForm = false;
     private string rejectReason = "";
+    private string debugRaw = "";
 
     private decimal newLogHours = 1;
     private DateTime newLogDate = DateTime.Today;
@@ -218,49 +229,97 @@ else
     private string userId = "";
     private string role = "";
 
+    // ---------- JSON helpers (case-insensitive) ----------
+
+    private static bool TryGetPropCI(JsonElement el, string name, out JsonElement value)
+    {
+        value = default;
+        if (el.ValueKind != JsonValueKind.Object) return false;
+        foreach (var p in el.EnumerateObject())
+        {
+            if (string.Equals(p.Name, name, StringComparison.OrdinalIgnoreCase))
+            {
+                value = p.Value;
+                return true;
+            }
+        }
+        return false;
+    }
+
     private static string GetPropString(JsonElement? el, params string[] propertyNames)
     {
         if (!el.HasValue || el.Value.ValueKind != JsonValueKind.Object) return "";
-        foreach (var p in propertyNames)
+        foreach (var name in propertyNames)
         {
-            if (el.Value.TryGetProperty(p, out var val))
+            if (TryGetPropCI(el.Value, name, out var val))
             {
-                if (val.ValueKind == JsonValueKind.String) return val.GetString() ?? "";
-                if (val.ValueKind == JsonValueKind.Number) return val.ToString();
-                if (val.ValueKind == JsonValueKind.True) return "true";
-                if (val.ValueKind == JsonValueKind.False) return "false";
+                return val.ValueKind switch
+                {
+                    JsonValueKind.String => val.GetString() ?? "",
+                    JsonValueKind.Number => val.ToString(),
+                    JsonValueKind.True => "true",
+                    JsonValueKind.False => "false",
+                    _ => ""
+                };
             }
         }
         return "";
     }
 
-    private static void ExtractItems(JsonElement element, Action<JsonElement> onObject)
+    private static decimal GetPropDecimal(JsonElement el, params string[] names)
+    {
+        foreach (var name in names)
+        {
+            if (TryGetPropCI(el, name, out var v))
+            {
+                if (v.ValueKind == JsonValueKind.Number && v.TryGetDecimal(out var d)) return d;
+                if (v.ValueKind == JsonValueKind.String &&
+                    decimal.TryParse(v.GetString(), System.Globalization.NumberStyles.Any,
+                        System.Globalization.CultureInfo.InvariantCulture, out var p)) return p;
+            }
+        }
+        return 0;
+    }
+
+    private static void ExtractItems(JsonElement element, Action<JsonElement> onObject, Action<string>? onError = null)
     {
         if (element.ValueKind == JsonValueKind.Array)
         {
-            foreach (var item in element.EnumerateArray()) ExtractItems(item, onObject);
+            foreach (var item in element.EnumerateArray()) ExtractItems(item, onObject, onError);
         }
         else if (element.ValueKind == JsonValueKind.Object)
         {
-            if (element.TryGetProperty("Table", out var tbl) && tbl.ValueKind == JsonValueKind.Array)
+            foreach (var key in new[] { "Table", "Table1", "data" })
             {
-                foreach (var item in tbl.EnumerateArray()) ExtractItems(item, onObject);
+                if (TryGetPropCI(element, key, out var arr) && arr.ValueKind == JsonValueKind.Array)
+                {
+                    foreach (var item in arr.EnumerateArray()) ExtractItems(item, onObject, onError);
+                    return;
+                }
             }
-            else if (element.TryGetProperty("data", out var dt) && dt.ValueKind == JsonValueKind.Array)
+
+            if (TryGetPropCI(element, "error", out var er) &&
+                er.ValueKind == JsonValueKind.String && !string.IsNullOrEmpty(er.GetString()))
             {
-                foreach (var item in dt.EnumerateArray()) ExtractItems(item, onObject);
+                onError?.Invoke(er.GetString()!);
+                return;
             }
-            else
-            {
-                onObject(element);
-            }
+
+            onObject(element);
         }
     }
 
-    protected override async Task OnInitializedAsync() => await LoadData();
+    // ---------- Lifecycle ----------
+
+    // Runs on first load AND when navigating from one task to another
+    protected override async Task OnParametersSetAsync() => await LoadData();
 
     private async Task LoadData()
     {
+        isLoading = true;
+        debugRaw = "";
+        taskData = null;
+
         var authState = await AuthStateProvider.GetAuthenticationStateAsync();
         var user = authState.User;
 
@@ -279,61 +338,118 @@ else
                 parm01 = TaskId
             };
 
-            var result = await BackendApi.FetchDataAsync(payload);
-            taskData = null;
-            if (result.HasValue)
+            try
             {
-                ExtractItems(result.Value, el =>
+                var result = await BackendApi.FetchDataAsync(payload);
+
+                if (!result.HasValue)
                 {
-                    if (el.ValueKind == JsonValueKind.Object && (el.TryGetProperty("task_id", out _) || el.TryGetProperty("TaskId", out _)))
+                    debugRaw = "API returned no data (null).";
+                }
+                else
+                {
+                    debugRaw = result.Value.ToString();   // raw response for diagnosis
+
+                    JsonElement? firstObj = null;
+                    JsonElement? matched = null;
+                    string? apiError = null;
+
+                    ExtractItems(result.Value, el =>
                     {
-                        taskData = el;
+                        if (el.ValueKind != JsonValueKind.Object) return;
+                        firstObj ??= el;
+
+                        var id = GetPropString(el, "task_id", "TaskId", "id", "Id");
+                        if (string.Equals(id, TaskId, StringComparison.OrdinalIgnoreCase))
+                            matched ??= el;
+                    },
+                    err => apiError = err);
+
+                    if (matched.HasValue)
+                    {
+                        taskData = matched;
                     }
-                });
+                    else if (firstObj.HasValue &&
+                             !string.IsNullOrEmpty(GetPropString(firstObj, "name", "task_name", "title", "status")))
+                    {
+                        // Fallback: SP returned a row, but the id column has a different name/format
+                        taskData = firstObj;
+                    }
+
+                    if (taskData == null && apiError != null)
+                        debugRaw = "API error: " + apiError + "\n\n" + debugRaw;
+                }
+            }
+            catch (Exception ex)
+            {
+                debugRaw = "Exception: " + ex.Message;
             }
 
             if (taskData.HasValue && taskData.Value.ValueKind == JsonValueKind.Object)
             {
-                workLogs.Clear();
-                totalHours = 0;
-                if (taskData.Value.TryGetProperty("work_logs", out var logs) && logs.ValueKind == JsonValueKind.Array)
-                {
-                    foreach (var log in logs.EnumerateArray())
-                    {
-                        if (log.ValueKind != JsonValueKind.Object) continue;
-                        decimal h = 0;
-                        if (log.TryGetProperty("hours", out var hv))
-                        {
-                            if (hv.ValueKind == JsonValueKind.Number) h = hv.GetDecimal();
-                            else if (decimal.TryParse(hv.GetString(), out var hp)) h = hp;
-                        }
-                        else if (log.TryGetProperty("hours_spent", out var hsv))
-                        {
-                            if (hsv.ValueKind == JsonValueKind.Number) h = hsv.GetDecimal();
-                            else if (decimal.TryParse(hsv.GetString(), out var hsp)) h = hsp;
-                        }
-
-                        var d = GetPropString(log, "description", "Description");
-                        var dt = GetPropString(log, "date", "log_date", "Date", "LogDate");
-                        
-                        workLogs.Add((dt, h, d));
-                        totalHours += h;
-                    }
-                }
+                LoadWorkLogs(taskData.Value);
             }
         }
+
         isLoading = false;
     }
+
+    private void LoadWorkLogs(JsonElement task)
+    {
+        workLogs.Clear();
+        totalHours = 0;
+
+        if (!TryGetPropCI(task, "work_logs", out var logs)) return;
+
+        // Some SPs return the nested array as a JSON string
+        if (logs.ValueKind == JsonValueKind.String)
+        {
+            var raw = logs.GetString();
+            if (string.IsNullOrWhiteSpace(raw)) return;
+            try
+            {
+                using var doc = JsonDocument.Parse(raw);
+                AddLogs(doc.RootElement.Clone());
+            }
+            catch { }
+            return;
+        }
+
+        AddLogs(logs);
+    }
+
+    private void AddLogs(JsonElement logs)
+    {
+        if (logs.ValueKind != JsonValueKind.Array) return;
+
+        foreach (var log in logs.EnumerateArray())
+        {
+            if (log.ValueKind != JsonValueKind.Object) continue;
+
+            var h = GetPropDecimal(log, "hours", "hours_spent");
+            var desc = GetPropString(log, "description", "Description");
+            var date = GetPropString(log, "date", "log_date", "Date", "LogDate");
+
+            workLogs.Add((date, h, desc));
+            totalHours += h;
+        }
+    }
+
+    // ---------- Actions ----------
 
     private async Task SaveWorkLog()
     {
         if (newLogHours <= 0 || string.IsNullOrWhiteSpace(newLogDesc)) return;
         var payload = new APIDataAccParms
         {
-            ComCod = tenantId, ProcID = "ADD_WORK_LOG",
-            parm04 = userId, parm05 = role,
-            parm01 = TaskId, parm02 = newLogHours.ToString("0.##"),
-            parm03 = newLogDate.ToString("yyyy-MM-dd"), parm06 = newLogDesc
+            ComCod = tenantId,
+            ProcID = "ADD_WORK_LOG",
+            parm04 = userId,
+            parm05 = role,
+            parm01 = TaskId,
+            parm02 = newLogHours.ToString("0.##"),
+            parm03 = newLogDate.ToString("yyyy-MM-dd"),
+            parm06 = newLogDesc
         };
         await BackendApi.FetchDataAsync(payload);
         newLogDesc = ""; newLogHours = 1;
@@ -344,9 +460,12 @@ else
     {
         var payload = new APIDataAccParms
         {
-            ComCod = tenantId, ProcID = "UPDATE_TASK_STATUS",
-            parm04 = userId, parm05 = role,
-            parm01 = TaskId, parm02 = newStatus
+            ComCod = tenantId,
+            ProcID = "UPDATE_TASK_STATUS",
+            parm04 = userId,
+            parm05 = role,
+            parm01 = TaskId,
+            parm02 = newStatus
         };
         await BackendApi.FetchDataAsync(payload);
         await LoadData();
@@ -356,12 +475,14 @@ else
     {
         var payload = new APIDataAccParms
         {
-            ComCod = tenantId, ProcID = "APPROVE_TASK",
-            parm04 = userId, parm05 = role,
+            ComCod = tenantId,
+            ProcID = "APPROVE_TASK",
+            parm04 = userId,
+            parm05 = role,
             parm01 = TaskId
         };
         var result = await BackendApi.FetchDataAsync(payload);
-        actionSuccess = result.HasValue && result.Value.TryGetProperty("success", out _);
+        actionSuccess = result.HasValue && TryGetPropCI(result.Value, "success", out _);
         actionMessage = actionSuccess ? "Task approved successfully!" : "Approval failed.";
         await LoadData();
     }
@@ -371,12 +492,15 @@ else
         if (string.IsNullOrWhiteSpace(rejectReason)) return;
         var payload = new APIDataAccParms
         {
-            ComCod = tenantId, ProcID = "REJECT_TASK",
-            parm04 = userId, parm05 = role,
-            parm01 = TaskId, parm02 = rejectReason
+            ComCod = tenantId,
+            ProcID = "REJECT_TASK",
+            parm04 = userId,
+            parm05 = role,
+            parm01 = TaskId,
+            parm02 = rejectReason
         };
         var result = await BackendApi.FetchDataAsync(payload);
-        actionSuccess = result.HasValue && result.Value.TryGetProperty("success", out _);
+        actionSuccess = result.HasValue && TryGetPropCI(result.Value, "success", out _);
         actionMessage = actionSuccess ? "Task sent back for rework." : "Rejection failed.";
         showRejectForm = false;
         rejectReason = "";
