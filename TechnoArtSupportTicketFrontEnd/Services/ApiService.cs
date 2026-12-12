@@ -390,7 +390,14 @@ namespace TechnoArtSupportTicketFrontEnd.Services
                 fileContent.Headers.ContentType = new MediaTypeHeaderValue("application/octet-stream");
                 form.Add(fileContent, "file", fileName);
 
-                using var response = await _http.PostAsync("api/ticket-files/upload", form, ct);   // <-- _http: see note above
+                //using var response = await _http.PostAsync("api/ticket-files/upload", form, ct);   // <-- _http: see note above
+                using var request = new HttpRequestMessage(HttpMethod.Post, "api/ticket-files/upload") { Content = form };
+                var token = await GetTokenAsync();
+                if (!string.IsNullOrWhiteSpace(token))
+                    request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+
+                using var response = await _http.SendAsync(request, ct); //added later
+
                 var body = await response.Content.ReadAsStringAsync(ct);
 
                 if (!string.IsNullOrWhiteSpace(body) && body.TrimStart().StartsWith("{"))
@@ -414,6 +421,18 @@ namespace TechnoArtSupportTicketFrontEnd.Services
             {
                 return new FileUploadResult(false, "Upload failed: " + ex.Message);
             }
+        }
+
+        private async Task<string?> GetTokenAsync()
+        {
+            if (!string.IsNullOrWhiteSpace(_cachedToken)) return _cachedToken;
+            try
+            {
+                var r = await _sessionStorage.GetAsync<string>("userToken");
+                if (r.Success && !string.IsNullOrWhiteSpace(r.Value)) _cachedToken = r.Value;
+            }
+            catch { }
+            return _cachedToken;
         }
     }
 }

@@ -402,7 +402,7 @@
     private int uploadedCount = 0;
     private bool uploadRetryPending = false;
 
-    public class PendingFile
+    /*public class PendingFile
     {
         public Guid Id { get; set; } = Guid.NewGuid();
         public string Name { get; set; } = "";
@@ -412,6 +412,18 @@
         public string PreviewUrl { get; set; } = "";   // small data: URL, images only
         public bool IsImage { get; set; }
         public string State { get; set; } = "";        // "", "Uploading...", "Uploaded", "Failed"
+        public string Error { get; set; } = "";
+    }*/
+    public class PendingFile
+    {
+        public Guid Id { get; set; } = Guid.NewGuid();
+        public string Name { get; set; } = "";
+        public string Extension { get; set; } = "";
+        public long Size { get; set; }
+        public byte[] Data { get; set; } = Array.Empty<byte>();   // <-- replaces Source
+        public string PreviewUrl { get; set; } = "";
+        public bool IsImage { get; set; }
+        public string State { get; set; } = "";
         public string Error { get; set; } = "";
     }
 
@@ -668,6 +680,16 @@
 
             try
             {
+                //-------------------
+                byte[] data;
+                using (var fs = file.OpenReadStream(MaxFileBytes))
+                using (var ms = new System.IO.MemoryStream())
+                {
+                    await fs.CopyToAsync(ms);
+                    data = ms.ToArray();
+                }
+                //------------------
+                
                 var isImage = ImageExtensions.Contains(ext);
 
                 // Preview: let the browser shrink the picture first (about 1000 px), so we never push a
@@ -695,7 +717,8 @@
                     Name = name,
                     Extension = ext,
                     Size = file.Size,
-                    Source = file,
+                    // Source = file,
+                    Data = data,
                     IsImage = !string.IsNullOrEmpty(previewUrl),
                     PreviewUrl = previewUrl
                 });
@@ -756,7 +779,9 @@
             {
                 // The file goes straight to the API as a normal file upload (multipart). The API saves it on its
                 // storage folder and records only the path and details in the database.
-                await using var stream = f.Source.OpenReadStream(MaxFileBytes);
+                
+                using var stream = new System.IO.MemoryStream(f.Data);
+                // await using var stream = f.Source.OpenReadStream(MaxFileBytes);
                 var res = await BackendApi.UploadTicketFileAsync(ticketNumber, f.Name, stream);
 
                 if (res.Success)

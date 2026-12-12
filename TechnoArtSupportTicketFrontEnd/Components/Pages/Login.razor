@@ -40,14 +40,14 @@
                 <p class="fs-6 opacity-75 fw-light mb-5">
                     Connect securely to the central dashboard. Track, manage, and scale your customer success instantly.
                 </p>
-                <div class="d-flex align-items-center gap-3">
+                @*<div class="d-flex align-items-center gap-3">
                     <div class="d-flex -space-x-2">
                         <img class="avatar" src="https://i.pravatar.cc/100?img=1" alt="user" />
                         <img class="avatar" src="https://i.pravatar.cc/100?img=2" alt="user" />
                         <img class="avatar" src="https://i.pravatar.cc/100?img=3" alt="user" />
                     </div>
-                    <span class="small fw-medium opacity-75">Used by 1,000+ Teams</span>
-                </div>
+                     <span class="small fw-medium opacity-75">Used by 1,000+ Teams</span> 
+                </div>*@
             </div>
         </div>
 
@@ -141,8 +141,14 @@
                 }
             </div>
 
+            @* <div class="mt-auto pt-4 text-center">
+                <span class="text-muted small">Powered by &copy; @DateTime.Now.Year @(Config["Branding:CompanyName"] ?? "TechnoArt Software")</span>
+            </div> *@
             <div class="mt-auto pt-4 text-center">
-                <span class="text-muted small">Powered by &copy; @DateTime.Now.Year @(Config["Branding:CompanyName"] ?? "TechnoArt Limited")</span>
+                <span class="text-muted small d-block mb-3">Powered by &copy; @DateTime.Now.Year TechnoArt Software</span>
+                <img src="https://technoartsoft.com/images/TAS_Title01T.png"
+                     alt="@(Config["Branding:CompanyName"] ?? "TechnoArt")"
+                     class="footer-logo" />
             </div>
         </div>
     </div>
@@ -308,6 +314,18 @@
     @@keyframes slideUp {
         0% { opacity: 0; transform: translateY(10px); }
         100% { opacity: 1; transform: translateY(0); }
+    }
+    @* For the logo footer *@
+    .footer-logo {
+        height: 28px;
+        width: auto;
+        opacity: 0.85;
+        transition: opacity 0.2s ease, transform 0.2s ease;
+    }
+
+    .footer-logo:hover {
+        opacity: 1;
+        transform: scale(1.05);
     }
 </style>
 

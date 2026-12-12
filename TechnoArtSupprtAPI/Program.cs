@@ -165,11 +165,14 @@ builder.Services.AddAuthentication(options =>
 
 builder.Services.AddAuthorization();
 
+builder.Services.AddControllers();   // farhan
+
 // Register ProcessAccessAPI service
 builder.Services.AddScoped<ProcessAccessAPI>();
 
 // Register Background Outbox Worker
 builder.Services.AddHostedService<TechnoArtSupprtAPI.Workers.NotificationWorker>();
+
 
 var app = builder.Build();
 
@@ -252,6 +255,7 @@ if (!app.Environment.IsDevelopment())
 app.UseHttpsRedirection();
 app.UseAuthentication();
 app.UseAuthorization();
+app.MapControllers(); //farhan
 
 
 // Semaphore for DB Access (Matched to SQL Pool Size 200)
