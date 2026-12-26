@@ -147,7 +147,7 @@
                         </div>
                         <div class="col-12 col-sm-6 col-lg-3">
                             <label class="form-label small fw-semibold">Dynamic Role <span class="text-danger">*</span></label>
-                            <select class="form-select" @bind="newRole" required>
+                            <select class="form-select" value="@newRole" @onchange="OnRoleChanged" required>
                                 <option value="">-- Select Dynamic Role --</option>
                                 @foreach (var r in FilteredAvailableRoles)
                                 {
@@ -156,19 +156,38 @@
                             </select>
                         </div>
                         <div class="col-12 col-sm-6 col-lg-3">
-                            <label class="form-label small fw-semibold">Primary Tenant / Company</label>
-                            <select class="form-select" value="@newTenantId" @onchange="OnTenantChanged" disabled="@(!IsInternalUser)">
-                                @if (IsInternalUser)
-                                {
-                                    <option value="">-- Internal / Global TAS --</option>
-                                }
-                                @foreach (var tenant in AccessibleTenants)
-                                {
-                                    var tId = GetPropString(tenant, "tenant_id", "id");
-                                    var tNm = GetPropString(tenant, "name", "tenant_name");
-                                    <option value="@tId">@tNm</option>
-                                }
-                            </select>
+                            @if (IsInternalUser && !IsClientUserRole(newRole))
+                            {
+                                <label class="form-label small fw-semibold">Add Tenant / Company</label>
+                                <select class="form-select" value="@tenantDropdownValue" @onchange="OnTenantDropdownSelected">
+                                    <option value="">-- Select Company to Add --</option>
+                                    @foreach (var tenant in AccessibleTenants)
+                                    {
+                                        var tId = GetPropString(tenant, "tenant_id", "id");
+                                        var tNm = GetPropString(tenant, "name", "tenant_name");
+                                        if (!string.IsNullOrEmpty(tId) && !selectedTenantIds.Contains(tId, StringComparer.OrdinalIgnoreCase))
+                                        {
+                                            <option value="@tId">@tNm</option>
+                                        }
+                                    }
+                                </select>
+                            }
+                            else
+                            {
+                                <label class="form-label small fw-semibold">Primary Tenant / Company</label>
+                                <select class="form-select" value="@newTenantId" @onchange="OnClientTenantChanged" disabled="@(!IsInternalUser)">
+                                    @if (IsInternalUser)
+                                    {
+                                        <option value="">-- Select Company --</option>
+                                    }
+                                    @foreach (var tenant in AccessibleTenants)
+                                    {
+                                        var tId = GetPropString(tenant, "tenant_id", "id");
+                                        var tNm = GetPropString(tenant, "name", "tenant_name");
+                                        <option value="@tId">@tNm</option>
+                                    }
+                                </select>
+                            }
                         </div>
                     </div>
 
@@ -183,51 +202,77 @@
                         </div>
                     }
 
-                    <!-- Multi-Tenant Selection (For Internal Staff with Multiple Company Access) -->
-                    @if (IsInternalUser && tenantList.Count > 1 && !IsClientUserRole(newRole))
+                    <!-- Selected Companies / Tenants Serial List (Add from dropdown above, remove here) -->
+                    @if (IsInternalUser && !IsClientUserRole(newRole))
                     {
                         <div class="card bg-white border rounded-3 p-3 mb-3 shadow-sm">
-                            <div class="d-flex justify-content-between align-items-center mb-2">
+                            <div class="d-flex justify-content-between align-items-center mb-2 flex-wrap gap-2">
                                 <label class="form-label small fw-bold text-secondary mb-0">
-                                    <i class="bi bi-building-check me-1"></i> Multi-Tenant Access (Employee can access multiple companies)
+                                    <i class="bi bi-building-check me-1"></i> Selected Companies / Tenants (Added Serially)
                                 </label>
-                                <span class="badge bg-secondary-subtle text-secondary border border-secondary-subtle">@selectedTenantIds.Count company/companies selected</span>
-                            </div>
-                            <div class="d-flex flex-wrap gap-2">
-                                @foreach (var t in tenantList)
-                                {
-                                    var tId = GetPropString(t, "tenant_id", "id");
-                                    var tNm = GetPropString(t, "name", "tenant_name");
-                                    if (!string.IsNullOrEmpty(tId))
+                                <div class="d-flex align-items-center gap-2">
+                                    <span class="badge bg-secondary-subtle text-secondary border border-secondary-subtle">@selectedTenantIds.Count company/companies selected</span>
+                                    @if (selectedTenantIds.Count > 1)
                                     {
-                                        var isChecked = selectedTenantIds.Contains(tId);
-                                        <div class="form-check form-check-inline bg-light px-3 py-2 rounded-2 border">
-                                            <input class="form-check-input" type="checkbox" id="tenant_@tId" checked="@isChecked" @onchange="(e) => ToggleTenantSelection(tId, e.Value)" />
-                                            <label class="form-check-label small fw-semibold cursor-pointer" for="tenant_@tId">@tNm</label>
+                                        <button type="button" class="btn btn-link btn-sm text-danger p-0 text-decoration-none small fw-semibold" @onclick="ClearSelectedTenants">
+                                            Clear All
+                                        </button>
+                                    }
+                                </div>
+                            </div>
+                            @if (selectedTenantIds.Count > 0)
+                            {
+                                <div class="d-flex flex-wrap gap-2">
+                                    @for (int idx = 0; idx < selectedTenantIds.Count; idx++)
+                                    {
+                                        var serialNo = idx + 1;
+                                        var tId = selectedTenantIds[idx];
+                                        var tNm = GetTenantDisplayName(tId);
+                                        var isPrimary = idx == 0;
+                                        <div class="d-inline-flex align-items-center gap-2 bg-light px-3 py-2 rounded-3 border shadow-sm">
+                                            <span class="badge @(isPrimary ? "bg-primary" : "bg-secondary") rounded-pill">@serialNo</span>
+                                            <span class="small fw-semibold text-dark">@tNm</span>
+                                            @if (isPrimary)
+                                            {
+                                                <span class="badge bg-primary-subtle text-primary border border-primary-subtle" style="font-size: 0.68rem;">Primary</span>
+                                            }
+                                            <button type="button" class="btn btn-sm btn-link text-danger p-0 ms-1 lh-1" title="Remove @tNm" @onclick="() => RemoveSelectedTenant(tId)">
+                                                <i class="bi bi-x-circle-fill"></i>
+                                            </button>
                                         </div>
                                     }
-                                }
-                            </div>
+                                </div>
+                            }
+                            else
+                            {
+                                <div class="text-muted small fst-italic">Select one or more companies from the dropdown above — they will appear here serially.</div>
+                            }
                         </div>
                     }
 
-                    <!-- Multi-Project Assignment Section -->
+                    <!-- Multi-Project Assignment Section (Projects of Selected Companies Only) -->
                     <div class="card bg-white border rounded-3 p-3 mb-3 shadow-sm">
                         <div class="d-flex justify-content-between align-items-center mb-2">
                             <label class="form-label small fw-bold text-primary mb-0">
-                                <i class="bi bi-kanban me-1"></i> Multi-Project Assignment (Employee can work on multiple projects simultaneously)
+                                <i class="bi bi-kanban me-1"></i> Multi-Project Assignment (Projects of Selected Companies)
                             </label>
                             <span class="badge bg-primary-subtle text-primary border border-primary-subtle">@selectedProjectIds.Count project(s) assigned</span>
                         </div>
-                        <p class="text-muted small mb-2">Select all projects this user/engineer is assigned to:</p>
-                        @if (FilteredProjects.Any())
+                        <p class="text-muted small mb-2">Check the projects this user/engineer is permitted to access:</p>
+                        @if (ActiveFormTenantIds.Count == 0)
+                        {
+                            <div class="text-muted small fst-italic">Select one or more companies above to load and check their projects.</div>
+                        }
+                        else if (FormFilteredProjects.Any())
                         {
                             <div class="d-flex flex-wrap gap-2">
-                                @foreach (var proj in FilteredProjects)
+                                @foreach (var proj in FormFilteredProjects)
                                 {
                                     var pId = GetPropString(proj, "project_id", "id");
                                     var pNm = GetPropString(proj, "name", "project_name");
                                     var pCd = GetPropString(proj, "code");
+                                    var pTid = GetPropString(proj, "tenant_id", "TenantId");
+                                    var pTenantNm = !string.IsNullOrEmpty(pTid) ? GetTenantDisplayName(pTid) : GetPropString(proj, "tenant_name", "TenantName");
                                     if (!string.IsNullOrEmpty(pId))
                                     {
                                         var isChecked = selectedProjectIds.Contains(pId);
@@ -235,6 +280,10 @@
                                             <input class="form-check-input" type="checkbox" id="proj_@pId" checked="@isChecked" @onchange="(e) => ToggleProjectSelection(pId, e.Value)" />
                                             <label class="form-check-label small fw-semibold cursor-pointer" for="proj_@pId">
                                                 @pNm @(!string.IsNullOrEmpty(pCd) ? $"({pCd})" : "")
+                                                @if (ActiveFormTenantIds.Count > 1 && !string.IsNullOrEmpty(pTenantNm))
+                                                {
+                                                    <span class="badge bg-white text-secondary border ms-1 fw-normal" style="font-size: 0.68rem;">@pTenantNm</span>
+                                                }
                                             </label>
                                         </div>
                                     }
@@ -243,11 +292,11 @@
                         }
                         else
                         {
-                            <div class="text-muted small">No projects registered for this tenant yet.</div>
+                            <div class="text-muted small">No projects registered for the selected company/companies yet.</div>
                         }
                     </div>
 
-                    <!-- Multi-Module Assignment Section (Modules across Selected Projects) -->
+                    <!-- Multi-Module Assignment Section (Modules of Checked Projects Only) -->
                     <div class="card bg-white border rounded-3 p-3 mb-3 shadow-sm">
                         <div class="d-flex justify-content-between align-items-center mb-2">
                             <label class="form-label small fw-bold text-info mb-0">
@@ -255,8 +304,12 @@
                             </label>
                             <span class="badge bg-info-subtle text-dark border border-info-subtle">@selectedModuleIds.Count module(s) assigned</span>
                         </div>
-                        <p class="text-muted small mb-2">Select all software modules this team member has operational permissions for:</p>
-                        @if (projectModules.Any())
+                        <p class="text-muted small mb-2">Check the software modules this team member has operational permissions for:</p>
+                        @if (selectedProjectIds.Count == 0)
+                        {
+                            <div class="text-muted small fst-italic">Check one or more projects above to load their modules.</div>
+                        }
+                        else if (projectModules.Any())
                         {
                             <div class="d-flex flex-wrap gap-2">
                                 @foreach (var mod in projectModules)
@@ -264,6 +317,7 @@
                                     var mId = GetPropString(mod, "module_id", "id");
                                     var mNm = GetPropString(mod, "name", "module_name");
                                     var mCd = GetPropString(mod, "code");
+                                    var parentProjName = moduleToProjectNameMap.TryGetValue(mId, out var ppn) ? ppn : "";
                                     if (!string.IsNullOrEmpty(mId))
                                     {
                                         var isChecked = selectedModuleIds.Contains(mId);
@@ -271,6 +325,10 @@
                                             <input class="form-check-input" type="checkbox" id="mod_@mId" checked="@isChecked" @onchange="(e) => ToggleModuleSelection(mId, e.Value)" />
                                             <label class="form-check-label small fw-semibold cursor-pointer" for="mod_@mId">
                                                 @mNm @(!string.IsNullOrEmpty(mCd) ? $"({mCd})" : "")
+                                                @if (selectedProjectIds.Count > 1 && !string.IsNullOrEmpty(parentProjName))
+                                                {
+                                                    <span class="badge bg-white text-primary border ms-1 fw-normal" style="font-size: 0.68rem;">@parentProjName</span>
+                                                }
                                             </label>
                                         </div>
                                     }
@@ -279,7 +337,7 @@
                         }
                         else
                         {
-                            <div class="text-muted small fst-italic">Select projects above to load and check available modules.</div>
+                            <div class="text-muted small fst-italic">No modules configured for the selected project(s).</div>
                         }
                     </div>
 
@@ -323,9 +381,12 @@
                                         <option value="">-- Main Hub / Default --</option>
                                         @foreach (var b in branchList)
                                         {
-                                            var bid = GetPropString(b, "id", "branch_id");
-                                            var bnm = GetPropString(b, "name", "branch_name");
-                                            <option value="@bid">@bnm</option>
+                                            var bid = GetPropString(b, "id", "branch_id", "BranchId");
+                                            var bnm = GetPropString(b, "name", "branch_name", "BranchName");
+                                            if (!string.IsNullOrEmpty(bid))
+                                            {
+                                                <option value="@bid">@bnm</option>
+                                            }
                                         }
                                     </select>
                                 </div>
@@ -455,7 +516,7 @@
             <div class="col-12 col-sm-6 @(IsInternalUser && tenantList.Count > 1 ? "col-md-3" : "col-md-4")">
                 <select class="form-select form-select-sm" @bind="selectedFilterProject">
                     <option value="">📂 All Projects</option>
-                    @foreach (var p in FilteredProjects)
+                    @foreach (var p in TableFilterProjects)
                     {
                         var pid = GetPropString(p, "project_id", "id");
                         var pnm = GetPropString(p, "name", "project_name");
@@ -611,6 +672,11 @@
                                         <span class="badge bg-light text-dark border">
                                             <i class="bi bi-clock me-1 text-primary"></i>@shiftTimingDisplay
                                         </span>
+                                        var uBranchName = GetUserBranchDisplayName(user);
+                                        if (!string.IsNullOrEmpty(uBranchName))
+                                        {
+                                            <div class="small text-muted mt-1"><i class="bi bi-geo-alt me-1 text-danger"></i>@uBranchName</div>
+                                        }
                                     }
                                 </td>
                                 <!-- Multi-Tenant Badges -->
@@ -979,9 +1045,12 @@
     private string userErrorMessage = "";
 
     // Multi-Selection State
-    private HashSet<string> selectedProjectIds = new();
-    private HashSet<string> selectedTenantIds = new();
-    private HashSet<string> selectedModuleIds = new();
+    private HashSet<string> selectedProjectIds = new(StringComparer.OrdinalIgnoreCase);
+    private List<string> selectedTenantIds = new();
+    private HashSet<string> selectedModuleIds = new(StringComparer.OrdinalIgnoreCase);
+    private string tenantDropdownValue = "";
+    private Dictionary<string, string> moduleToProjectMap = new(StringComparer.OrdinalIgnoreCase);
+    private Dictionary<string, string> moduleToProjectNameMap = new(StringComparer.OrdinalIgnoreCase);
 
     // Shift & Attendance properties
     private TimeOnly? newShiftInTime = new TimeOnly(9, 30);
@@ -1071,26 +1140,94 @@
             ? availableRoles.Where(r => r.Key == "ClientUser")
             : availableRoles;
 
-    private IEnumerable<JsonElement> FilteredProjects
+    private List<string> ActiveFormTenantIds
     {
         get
         {
-            var activeTenants = new HashSet<string>(selectedTenantIds, StringComparer.OrdinalIgnoreCase);
-            if (!string.IsNullOrEmpty(newTenantId)) activeTenants.Add(newTenantId);
-
-            if (activeTenants.Count > 0)
+            var list = new List<string>();
+            foreach (var tid in selectedTenantIds)
             {
-                return projectList.Where(p =>
-                {
-                    var tid = GetPropString(p, "tenant_id", "TenantId");
-                    return string.IsNullOrEmpty(tid) || activeTenants.Contains(tid);
-                });
+                if (!string.IsNullOrWhiteSpace(tid) && !list.Contains(tid, StringComparer.OrdinalIgnoreCase))
+                    list.Add(tid);
             }
+            if (!string.IsNullOrWhiteSpace(newTenantId) && !list.Contains(newTenantId, StringComparer.OrdinalIgnoreCase))
+                list.Add(newTenantId);
+            return list;
+        }
+    }
 
+    private IEnumerable<JsonElement> FormFilteredProjects
+    {
+        get
+        {
+            var activeTenants = new HashSet<string>(ActiveFormTenantIds, StringComparer.OrdinalIgnoreCase);
+            if (activeTenants.Count == 0)
+                return Enumerable.Empty<JsonElement>();
+
+            var activeTenantNames = new HashSet<string>(
+                activeTenants.Select(GetTenantDisplayName).Where(n => !string.IsNullOrWhiteSpace(n)),
+                StringComparer.OrdinalIgnoreCase);
+
+            return projectList.Where(p =>
+            {
+                var tid = GetPropString(p, "tenant_id", "TenantId");
+                if (!string.IsNullOrEmpty(tid))
+                    return activeTenants.Contains(tid);
+
+                var tnm = GetPropString(p, "tenant_name", "TenantName");
+                if (!string.IsNullOrEmpty(tnm))
+                    return activeTenantNames.Contains(tnm);
+
+                return false;
+            });
+        }
+    }
+
+    private IEnumerable<JsonElement> TableFilterProjects
+    {
+        get
+        {
+            if (!string.IsNullOrEmpty(selectedFilterTenant) && selectedFilterTenant != "INTERNAL")
+            {
+                return projectList.Where(p => string.Equals(GetPropString(p, "tenant_id", "TenantId"), selectedFilterTenant, StringComparison.OrdinalIgnoreCase));
+            }
             return IsInternalUser
                 ? projectList
                 : projectList.Where(p => string.Equals(GetPropString(p, "tenant_id", "TenantId"), CurrentUserTenantId, StringComparison.OrdinalIgnoreCase));
         }
+    }
+
+    private string GetTenantDisplayName(string tenantId)
+    {
+        if (string.IsNullOrWhiteSpace(tenantId)) return "";
+        var match = tenantList.FirstOrDefault(t => string.Equals(GetPropString(t, "tenant_id", "id"), tenantId, StringComparison.OrdinalIgnoreCase));
+        var name = GetPropString(match, "name", "tenant_name");
+        return !string.IsNullOrEmpty(name) ? name : tenantId;
+    }
+
+    private string GetProjectDisplayName(string projectId)
+    {
+        if (string.IsNullOrWhiteSpace(projectId)) return "";
+        var match = projectList.FirstOrDefault(p => string.Equals(GetPropString(p, "project_id", "id"), projectId, StringComparison.OrdinalIgnoreCase));
+        var name = GetPropString(match, "name", "project_name");
+        return !string.IsNullOrEmpty(name) ? name : projectId;
+    }
+
+    private string GetBranchDisplayName(string branchId)
+    {
+        if (string.IsNullOrWhiteSpace(branchId)) return "";
+        var match = branchList.FirstOrDefault(b => string.Equals(GetPropString(b, "id", "branch_id", "BranchId"), branchId, StringComparison.OrdinalIgnoreCase));
+        var name = GetPropString(match, "name", "branch_name", "BranchName");
+        return !string.IsNullOrEmpty(name) ? name : "";
+    }
+
+    private string GetUserBranchDisplayName(JsonElement user)
+    {
+        var bName = GetPropString(user, "branch_name", "BranchName", "office_branch_name", "hub_name");
+        if (!string.IsNullOrEmpty(bName)) return bName;
+        var bId = GetPropString(user, "branch_id", "BranchId", "office_branch_id", "hub_id");
+        if (!string.IsNullOrEmpty(bId)) return GetBranchDisplayName(bId);
+        return "";
     }
 
     private IEnumerable<JsonElement> DisplayedUserList
@@ -1220,10 +1357,14 @@
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        if (firstRender && (string.IsNullOrEmpty(CurrentUserRole) || userList.Count == 0))
+        if (firstRender && (string.IsNullOrEmpty(CurrentUserRole) || userList.Count == 0 || tenantList.Count == 0 || projectList.Count == 0 || branchList.Count == 0))
         {
             await ResolveUserAuthContext();
-            await LoadUsers();
+            if (tenantList.Count == 0) { try { await LoadTenants(); } catch { } }
+            if (projectList.Count == 0) { try { await LoadProjects(); } catch { } }
+            if (branchList.Count == 0) { try { await LoadBranches(); } catch { } }
+            if (availableRoles.Count == 0) { try { await LoadDynamicRoles(); } catch { } }
+            if (userList.Count == 0) { await LoadUsers(); }
             StateHasChanged();
         }
     }
@@ -1320,11 +1461,40 @@
     private async Task LoadBranches()
     {
         branchList.Clear();
-        var payload = new APIDataAccParms { ProcName = "sp_attendance_operations", ProcID = "GET_BRANCHES" };
+        // Match Branches.razor (sp_ticket_operations / GET_BRANCHES) with fallback to sp_attendance_operations
+        var payload = new APIDataAccParms { ProcName = "sp_ticket_operations", ProcID = "GET_BRANCHES" };
         var result = await BackendApi.FetchDataAsync(payload);
         if (result.HasValue)
         {
-            ExtractItems(result.Value, el => branchList.Add(el));
+            ExtractItems(result.Value, el =>
+            {
+                var bid = GetPropString(el, "id", "branch_id", "BranchId");
+                var bnm = GetPropString(el, "name", "branch_name", "BranchName");
+                if (!string.IsNullOrEmpty(bid) && !string.IsNullOrEmpty(bnm)
+                    && !branchList.Any(x => string.Equals(GetPropString(x, "id", "branch_id", "BranchId"), bid, StringComparison.OrdinalIgnoreCase)))
+                {
+                    branchList.Add(el);
+                }
+            });
+        }
+
+        if (branchList.Count == 0)
+        {
+            var fbPayload = new APIDataAccParms { ProcName = "sp_attendance_operations", ProcID = "GET_BRANCHES" };
+            var fbResult = await BackendApi.FetchDataAsync(fbPayload);
+            if (fbResult.HasValue)
+            {
+                ExtractItems(fbResult.Value, el =>
+                {
+                    var bid = GetPropString(el, "id", "branch_id", "BranchId");
+                    var bnm = GetPropString(el, "name", "branch_name", "BranchName");
+                    if (!string.IsNullOrEmpty(bid) && !string.IsNullOrEmpty(bnm)
+                        && !branchList.Any(x => string.Equals(GetPropString(x, "id", "branch_id", "BranchId"), bid, StringComparison.OrdinalIgnoreCase)))
+                    {
+                        branchList.Add(el);
+                    }
+                });
+            }
         }
     }
 
@@ -1390,8 +1560,45 @@
         var result = await BackendApi.FetchDataAsync(payload);
         if (result.HasValue)
         {
-            ExtractItems(result.Value, el => projectList.Add(el));
+            MergeProjectsFromResponse(result.Value);
         }
+    }
+
+    private async Task EnsureProjectsForTenantAsync(string tenantId)
+    {
+        if (string.IsNullOrWhiteSpace(tenantId)) return;
+        bool alreadyHasForTenant = projectList.Any(p =>
+            string.Equals(GetPropString(p, "tenant_id", "TenantId"), tenantId, StringComparison.OrdinalIgnoreCase));
+        if (alreadyHasForTenant) return;
+
+        try
+        {
+            var payload = new APIDataAccParms
+            {
+                ProcID = "GET_PROJECTS",
+                ComCod = tenantId,
+                parm04 = CurrentUserId,
+                parm05 = !string.IsNullOrEmpty(CurrentUserRole) ? CurrentUserRole : "SuperAdmin"
+            };
+            var result = await BackendApi.FetchDataAsync(payload);
+            if (result.HasValue)
+            {
+                MergeProjectsFromResponse(result.Value);
+            }
+        }
+        catch { }
+    }
+
+    private void MergeProjectsFromResponse(JsonElement response)
+    {
+        ExtractItems(response, el =>
+        {
+            var pid = GetPropString(el, "project_id", "id");
+            if (!string.IsNullOrEmpty(pid) && !projectList.Any(p => string.Equals(GetPropString(p, "project_id", "id"), pid, StringComparison.OrdinalIgnoreCase)))
+            {
+                projectList.Add(el);
+            }
+        });
     }
 
     private async Task LoadUsers()
@@ -1512,8 +1719,93 @@
     }
 
     // -------------------------------------------------------------
-    // MULTI-SELECTION HANDLERS
+    // MULTI-SELECTION & CASCADING HANDLERS
     // -------------------------------------------------------------
+    private async Task OnRoleChanged(ChangeEventArgs e)
+    {
+        newRole = e.Value?.ToString() ?? "";
+        if (IsClientUserRole(newRole))
+        {
+            // Client roles belong to a single primary tenant
+            if (selectedTenantIds.Count > 1)
+            {
+                var primary = !string.IsNullOrEmpty(newTenantId) ? newTenantId : selectedTenantIds.First();
+                selectedTenantIds.Clear();
+                if (!string.IsNullOrEmpty(primary))
+                {
+                    selectedTenantIds.Add(primary);
+                    newTenantId = primary;
+                }
+                await PruneProjectsAndRefreshModulesAsync();
+            }
+        }
+        StateHasChanged();
+    }
+
+    private async Task OnTenantDropdownSelected(ChangeEventArgs e)
+    {
+        var chosenTenantId = e.Value?.ToString() ?? "";
+        tenantDropdownValue = "";
+
+        if (!string.IsNullOrWhiteSpace(chosenTenantId))
+        {
+            if (!selectedTenantIds.Contains(chosenTenantId, StringComparer.OrdinalIgnoreCase))
+            {
+                selectedTenantIds.Add(chosenTenantId);
+            }
+            newTenantId = selectedTenantIds.FirstOrDefault() ?? "";
+            await EnsureProjectsForTenantAsync(chosenTenantId);
+        }
+
+        StateHasChanged();
+    }
+
+    private async Task OnClientTenantChanged(ChangeEventArgs e)
+    {
+        newTenantId = e.Value?.ToString() ?? "";
+        selectedTenantIds.Clear();
+        if (!string.IsNullOrWhiteSpace(newTenantId))
+        {
+            selectedTenantIds.Add(newTenantId);
+            await EnsureProjectsForTenantAsync(newTenantId);
+        }
+        await PruneProjectsAndRefreshModulesAsync();
+        StateHasChanged();
+    }
+
+    private async Task RemoveSelectedTenant(string tId)
+    {
+        selectedTenantIds.RemoveAll(x => string.Equals(x, tId, StringComparison.OrdinalIgnoreCase));
+        newTenantId = selectedTenantIds.FirstOrDefault() ?? "";
+        await PruneProjectsAndRefreshModulesAsync();
+        StateHasChanged();
+    }
+
+    private async Task ClearSelectedTenants()
+    {
+        selectedTenantIds.Clear();
+        newTenantId = "";
+        await PruneProjectsAndRefreshModulesAsync();
+        StateHasChanged();
+    }
+
+    private async Task PruneProjectsAndRefreshModulesAsync()
+    {
+        var validProjectIds = new HashSet<string>(
+            FormFilteredProjects
+                .Select(p => GetPropString(p, "project_id", "id"))
+                .Where(id => !string.IsNullOrEmpty(id)),
+            StringComparer.OrdinalIgnoreCase);
+
+        selectedProjectIds.RemoveWhere(pid => !validProjectIds.Contains(pid));
+        if (!string.IsNullOrEmpty(newProjectId) && !selectedProjectIds.Contains(newProjectId))
+        {
+            newProjectId = selectedProjectIds.FirstOrDefault() ?? "";
+        }
+
+        await RefreshAvailableModules();
+    }
+
     private async Task ToggleProjectSelection(string projId, object? checkedVal)
     {
         bool isChecked = checkedVal is bool b && b;
@@ -1525,24 +1817,8 @@
         else
         {
             selectedProjectIds.Remove(projId);
-            if (newProjectId == projId) newProjectId = selectedProjectIds.FirstOrDefault() ?? "";
-        }
-        await RefreshAvailableModules();
-        StateHasChanged();
-    }
-
-    private async Task ToggleTenantSelection(string tId, object? checkedVal)
-    {
-        bool isChecked = checkedVal is bool b && b;
-        if (isChecked)
-        {
-            selectedTenantIds.Add(tId);
-            if (string.IsNullOrEmpty(newTenantId)) newTenantId = tId;
-        }
-        else
-        {
-            selectedTenantIds.Remove(tId);
-            if (newTenantId == tId) newTenantId = selectedTenantIds.FirstOrDefault() ?? "";
+            if (string.Equals(newProjectId, projId, StringComparison.OrdinalIgnoreCase))
+                newProjectId = selectedProjectIds.FirstOrDefault() ?? "";
         }
         await RefreshAvailableModules();
         StateHasChanged();
@@ -1559,7 +1835,8 @@
         else
         {
             selectedModuleIds.Remove(modId);
-            if (newModuleId == modId) newModuleId = selectedModuleIds.FirstOrDefault() ?? "";
+            if (string.Equals(newModuleId, modId, StringComparison.OrdinalIgnoreCase))
+                newModuleId = selectedModuleIds.FirstOrDefault() ?? "";
         }
         StateHasChanged();
     }
@@ -1567,14 +1844,15 @@
     private async Task RefreshAvailableModules()
     {
         projectModules.Clear();
+        moduleToProjectMap.Clear();
+        moduleToProjectNameMap.Clear();
+
         var projectsToLoad = selectedProjectIds.ToList();
-        if (!string.IsNullOrEmpty(newProjectId) && !projectsToLoad.Contains(newProjectId))
-        {
-            projectsToLoad.Add(newProjectId);
-        }
+        var loadedModuleIds = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
         foreach (var pid in projectsToLoad)
         {
+            var pDisplayName = GetProjectDisplayName(pid);
             try
             {
                 var payload = new APIDataAccParms
@@ -1590,26 +1868,32 @@
                     ExtractItems(result.Value, el =>
                     {
                         var mid = GetPropString(el, "module_id", "id");
-                        if (!string.IsNullOrEmpty(mid) && !projectModules.Any(m => GetPropString(m, "module_id", "id") == mid))
+                        if (!string.IsNullOrEmpty(mid))
                         {
-                            projectModules.Add(el);
+                            loadedModuleIds.Add(mid);
+                            if (!moduleToProjectMap.ContainsKey(mid))
+                                moduleToProjectMap[mid] = pid;
+                            if (!moduleToProjectNameMap.ContainsKey(mid))
+                                moduleToProjectNameMap[mid] = pDisplayName;
+
+                            if (!projectModules.Any(m => string.Equals(GetPropString(m, "module_id", "id"), mid, StringComparison.OrdinalIgnoreCase)))
+                            {
+                                projectModules.Add(el);
+                            }
                         }
                     });
                 }
             }
             catch { }
         }
-        StateHasChanged();
-    }
 
-    private async Task OnTenantChanged(ChangeEventArgs e)
-    {
-        newTenantId = e.Value?.ToString() ?? "";
-        if (!string.IsNullOrEmpty(newTenantId) && !selectedTenantIds.Contains(newTenantId))
+        // Remove any checked modules that no longer belong to the currently checked projects
+        selectedModuleIds.RemoveWhere(mid => !loadedModuleIds.Contains(mid));
+        if (!string.IsNullOrEmpty(newModuleId) && !selectedModuleIds.Contains(newModuleId))
         {
-            selectedTenantIds.Add(newTenantId);
+            newModuleId = selectedModuleIds.FirstOrDefault() ?? "";
         }
-        await RefreshAvailableModules();
+
         StateHasChanged();
     }
 
@@ -1628,6 +1912,7 @@
             showConfirmPassword = false;
             newRole = IsClientAdmin ? "ClientUser" : "";
             newTenantId = !IsInternalUser ? CurrentUserTenantId : "";
+            tenantDropdownValue = "";
             newProjectId = "";
             newModuleId = "";
             newPhone = "";
@@ -1650,6 +1935,8 @@
             selectedModuleIds.Clear();
             if (!string.IsNullOrEmpty(newTenantId)) selectedTenantIds.Add(newTenantId);
             projectModules.Clear();
+            moduleToProjectMap.Clear();
+            moduleToProjectNameMap.Clear();
         }
         StateHasChanged();
     }
@@ -1669,11 +1956,35 @@
         newUsername = username;
         newRole = role;
         newTenantId = tenantId;
+        tenantDropdownValue = "";
         newProjectId = projectId;
         newModuleId = moduleId;
         newPassword = "";
         confirmPassword = "";
         userErrorMessage = "";
+
+        selectedTenantIds.Clear();
+        if (!string.IsNullOrEmpty(newTenantId)) selectedTenantIds.Add(newTenantId);
+        if (u.ValueKind == JsonValueKind.Object && u.TryGetProperty("tenants", out var tensEl) && tensEl.ValueKind == JsonValueKind.Array)
+        {
+            foreach (var t in tensEl.EnumerateArray())
+            {
+                var tid = t.ValueKind == JsonValueKind.String ? t.GetString() : GetPropString(t, "tenant_id", "id");
+                if (!string.IsNullOrEmpty(tid) && !selectedTenantIds.Contains(tid, StringComparer.OrdinalIgnoreCase))
+                    selectedTenantIds.Add(tid);
+            }
+        }
+        if (string.IsNullOrEmpty(newTenantId) && selectedTenantIds.Count > 0)
+            newTenantId = selectedTenantIds[0];
+
+        if (projectList.Count == 0)
+        {
+            try { await LoadProjects(); } catch { }
+        }
+        foreach (var tid in selectedTenantIds)
+        {
+            await EnsureProjectsForTenantAsync(tid);
+        }
 
         selectedProjectIds.Clear();
         if (!string.IsNullOrEmpty(newProjectId)) selectedProjectIds.Add(newProjectId);
@@ -1686,14 +1997,14 @@
             }
         }
 
-        selectedTenantIds.Clear();
-        if (!string.IsNullOrEmpty(newTenantId)) selectedTenantIds.Add(newTenantId);
-        if (u.ValueKind == JsonValueKind.Object && u.TryGetProperty("tenants", out var tensEl) && tensEl.ValueKind == JsonValueKind.Array)
+        foreach (var pid in selectedProjectIds)
         {
-            foreach (var t in tensEl.EnumerateArray())
+            var matchedProj = projectList.FirstOrDefault(p => string.Equals(GetPropString(p, "project_id", "id"), pid, StringComparison.OrdinalIgnoreCase));
+            var projTid = GetPropString(matchedProj, "tenant_id", "TenantId");
+            if (!string.IsNullOrEmpty(projTid) && !selectedTenantIds.Contains(projTid, StringComparer.OrdinalIgnoreCase))
             {
-                var tid = t.ValueKind == JsonValueKind.String ? t.GetString() : GetPropString(t, "tenant_id", "id");
-                if (!string.IsNullOrEmpty(tid)) selectedTenantIds.Add(tid);
+                selectedTenantIds.Add(projTid);
+                if (string.IsNullOrEmpty(newTenantId)) newTenantId = projTid;
             }
         }
 
@@ -1706,6 +2017,11 @@
                 var mid = m.ValueKind == JsonValueKind.String ? m.GetString() : GetPropString(m, "module_id", "id");
                 if (!string.IsNullOrEmpty(mid)) selectedModuleIds.Add(mid);
             }
+        }
+
+        if (branchList.Count == 0)
+        {
+            try { await LoadBranches(); } catch { }
         }
 
         newPhone = GetPropString(u, "phone", "Phone");
@@ -1721,7 +2037,16 @@
         if (!string.IsNullOrEmpty(jd) && DateTime.TryParse(jd, out var parsedJd)) newJoiningDate = parsedJd;
         else newJoiningDate = DateTime.Today;
 
-        newBranchId = GetPropString(u, "branch_id", "BranchId");
+        newBranchId = GetPropString(u, "branch_id", "BranchId", "office_branch_id", "hub_id");
+        if (string.IsNullOrEmpty(newBranchId))
+        {
+            var bName = GetPropString(u, "branch_name", "BranchName", "office_branch_name", "hub_name");
+            if (!string.IsNullOrEmpty(bName))
+            {
+                var matchedBranch = branchList.FirstOrDefault(b => string.Equals(GetPropString(b, "name", "branch_name", "BranchName"), bName, StringComparison.OrdinalIgnoreCase));
+                newBranchId = GetPropString(matchedBranch, "id", "branch_id", "BranchId");
+            }
+        }
         var bg = GetPropString(u, "blood_group", "BloodGroup");
         newBloodGroup = !string.IsNullOrEmpty(bg) ? bg : "B+";
 
@@ -1808,6 +2133,13 @@
             }
 
             bool isClient = IsClientUserRole(newRole);
+            var effectiveBranchId = isClient ? "" : (newBranchId?.Trim() ?? "");
+            var effectiveBranchName = isClient ? "" : GetBranchDisplayName(effectiveBranchId);
+            if (!isClient && string.IsNullOrEmpty(finalTenantId) && selectedTenantIds.Count > 0)
+            {
+                finalTenantId = selectedTenantIds[0];
+            }
+
             var hrData = new
             {
                 phone = newPhone,
@@ -1819,7 +2151,11 @@
                 department = isClient ? "Client Operations" : newDepartment,
                 designation = isClient ? newRole : (string.IsNullOrEmpty(newDesignation) ? newRole : newDesignation),
                 joining_date = isClient ? DateTime.Today.ToString("yyyy-MM-dd") : (newJoiningDate?.ToString("yyyy-MM-dd") ?? DateTime.Today.ToString("yyyy-MM-dd")),
-                branch_id = isClient ? "" : newBranchId,
+                branch_id = effectiveBranchId,
+                branchId = effectiveBranchId,
+                office_branch_id = effectiveBranchId,
+                branch_name = effectiveBranchName,
+                is_wfh_allowed = isClient ? false : newIsWfhAllowed,
                 shift_in = isClient ? "09:30" : (newShiftInTime?.ToString("HH:mm") ?? "09:30"),
                 shift_out = isClient ? "18:30" : (newShiftOutTime?.ToString("HH:mm") ?? "18:30"),
                 blood_group = isClient ? "B+" : newBloodGroup,
@@ -1842,6 +2178,8 @@
                 parm08 = newPhone,
                 parm09 = newNationalId,
                 parm10 = newBloodGroup,
+                Desc01 = effectiveBranchId,
+                Desc02 = effectiveBranchName,
                 parmJson1 = JsonSerializer.Serialize(hrData),
                 ComCod = finalTenantId
             };
@@ -1899,17 +2237,20 @@
                 catch { }
             }
 
-            // Sync Multi-Module Assignment
+            // Sync Multi-Module Assignment (link each module to its own parent project)
             foreach (var mId in selectedModuleIds)
             {
                 try
                 {
+                    var ownerProjId = moduleToProjectMap.TryGetValue(mId, out var mappedPid) && !string.IsNullOrEmpty(mappedPid)
+                        ? mappedPid
+                        : newProjectId;
                     var assignModReq = new APIDataAccParms
                     {
                         ProcID = "ASSIGN_USER_MODULE",
                         parm01 = createdOrUpdatedUserId,
                         parm02 = mId,
-                        parm03 = newProjectId
+                        parm03 = ownerProjId
                     };
                     await BackendApi.FetchDataAsync(assignModReq);
                 }
@@ -1954,6 +2295,9 @@
                     ["designation"] = string.IsNullOrEmpty(newDesignation) ? newRole : newDesignation,
                     ["department"] = newDepartment,
                     ["blood_group"] = newBloodGroup,
+                    ["branch_id"] = effectiveBranchId,
+                    ["branch_name"] = effectiveBranchName,
+                    ["is_wfh_allowed"] = newIsWfhAllowed,
                     ["gross_salary"] = newMonthlySalary,
                     ["projects"] = selectedProjectIds.ToList(),
                     ["tenants"] = selectedTenantIds.ToList(),
@@ -2158,32 +2502,14 @@
     // SAFE JSON CONVERTERS
     // -------------------------------------------------------------
     private static string GetPropString(JsonElement el, params string[] propertyNames)
-    {
-        if (el.ValueKind != JsonValueKind.Object) return "";
-        foreach (var name in propertyNames)
-        {
-            if (el.TryGetProperty(name, out var prop))
-            {
-                return prop.ValueKind switch
-                {
-                    JsonValueKind.String => prop.GetString() ?? "",
-                    JsonValueKind.Number => prop.ToString(),
-                    JsonValueKind.True => "true",
-                    JsonValueKind.False => "false",
-                    JsonValueKind.Null => "",
-                    _ => prop.ToString()
-                };
-            }
-        }
-        return "";
-    }
+        => PermissionHelper.GetString(el, propertyNames);
 
     private static decimal GetPropDecimal(JsonElement el, decimal defaultValue, params string[] propertyNames)
     {
         if (el.ValueKind != JsonValueKind.Object) return defaultValue;
         foreach (var name in propertyNames)
         {
-            if (el.TryGetProperty(name, out var prop))
+            if (PermissionHelper.TryGetPropertyCI(el, name, out var prop))
             {
                 if (prop.ValueKind == JsonValueKind.Number && prop.TryGetDecimal(out var d)) return d;
                 if (prop.ValueKind == JsonValueKind.String && decimal.TryParse(prop.GetString(), out var ps)) return ps;
@@ -2193,18 +2519,5 @@
     }
 
     private static bool GetPropBool(JsonElement el, bool defaultValue, params string[] propertyNames)
-    {
-        if (el.ValueKind != JsonValueKind.Object) return defaultValue;
-        foreach (var name in propertyNames)
-        {
-            if (el.TryGetProperty(name, out var prop))
-            {
-                if (prop.ValueKind == JsonValueKind.True) return true;
-                if (prop.ValueKind == JsonValueKind.False) return false;
-                if (prop.ValueKind == JsonValueKind.Number) return prop.GetInt32() == 1;
-                if (prop.ValueKind == JsonValueKind.String && bool.TryParse(prop.GetString(), out var b)) return b;
-            }
-        }
-        return defaultValue;
-    }
+        => PermissionHelper.GetBool(el, defaultValue, propertyNames);
 }
