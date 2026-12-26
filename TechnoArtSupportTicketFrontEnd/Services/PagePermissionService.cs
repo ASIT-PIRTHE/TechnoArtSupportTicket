@@ -30,7 +30,8 @@ namespace TechnoArtSupportTicketFrontEnd.Services
         private bool _loaded;
         private string _cachedUserId = string.Empty;
         private string _cachedRole = string.Empty;
-        private readonly Dictionary<string, EffectivePermission> _dbPermissions = new(StringComparer.OrdinalIgnoreCase);
+        private readonly SemaphoreSlim _loadLock = new(1, 1);
+        private readonly System.Collections.Concurrent.ConcurrentDictionary<string, EffectivePermission> _dbPermissions = new(StringComparer.OrdinalIgnoreCase);
 
         public static readonly Dictionary<string, ModuleFallbackRule> DefaultRules = new(StringComparer.OrdinalIgnoreCase)
         {
@@ -173,51 +174,65 @@ namespace TechnoArtSupportTicketFrontEnd.Services
                 return;
             }
 
-            _dbPermissions.Clear();
-            _cachedUserId = userId;
-            _cachedRole = role;
-
-            if (string.IsNullOrEmpty(userId) && string.IsNullOrEmpty(role))
-            {
-                _loaded = true;
-                return;
-            }
-
+            await _loadLock.WaitAsync();
             try
             {
-                var res = await _api.FetchDataAsync(new APIDataAccParms
+                if (_loaded && string.Equals(_cachedUserId, userId, StringComparison.OrdinalIgnoreCase)
+                            && string.Equals(_cachedRole, role, StringComparison.OrdinalIgnoreCase))
                 {
-                    ProcName = "sp_permission_operations",
-                    ProcID = "GET_USER_PERMISSIONS",
-                    parm01 = userId,
-                    parm02 = role,
-                    parm05 = role
-                });
-
-                if (res.HasValue)
-                {
-                    PermissionHelper.ExtractObjects(res.Value, item =>
-                    {
-                        var key = PermissionHelper.GetString(item, "module_key", "ModuleKey");
-                        if (string.IsNullOrEmpty(key)) return;
-
-                        _dbPermissions[key] = new EffectivePermission
-                        {
-                            CanView = PermissionHelper.GetBool(item, false, "can_view", "CanView"),
-                            CanEdit = PermissionHelper.GetBool(item, false, "can_edit", "CanEdit"),
-                            CanDelete = PermissionHelper.GetBool(item, false, "can_delete", "CanDelete"),
-                            CanApprove = PermissionHelper.GetBool(item, false, "can_approve", "CanApprove")
-                        };
-                    });
+                    return;
                 }
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine("PagePermissionService load warning: " + ex.Message);
+
+                _dbPermissions.Clear();
+                _cachedUserId = userId;
+                _cachedRole = role;
+
+                if (string.IsNullOrEmpty(userId) && string.IsNullOrEmpty(role))
+                {
+                    _loaded = true;
+                    return;
+                }
+
+                try
+                {
+                    var res = await _api.FetchDataAsync(new APIDataAccParms
+                    {
+                        ProcName = "sp_permission_operations",
+                        ProcID = "GET_USER_PERMISSIONS",
+                        parm01 = userId,
+                        parm02 = role,
+                        parm05 = role
+                    });
+
+                    if (res.HasValue)
+                    {
+                        PermissionHelper.ExtractObjects(res.Value, item =>
+                        {
+                            var key = PermissionHelper.GetString(item, "module_key", "ModuleKey");
+                            if (string.IsNullOrEmpty(key)) return;
+
+                            _dbPermissions[key] = new EffectivePermission
+                            {
+                                CanView = PermissionHelper.GetBool(item, false, "can_view", "CanView"),
+                                CanEdit = PermissionHelper.GetBool(item, false, "can_edit", "CanEdit"),
+                                CanDelete = PermissionHelper.GetBool(item, false, "can_delete", "CanDelete"),
+                                CanApprove = PermissionHelper.GetBool(item, false, "can_approve", "CanApprove")
+                            };
+                        });
+                    }
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine("PagePermissionService load warning: " + ex.Message);
+                }
+                finally
+                {
+                    _loaded = true;
+                }
             }
             finally
             {
-                _loaded = true;
+                _loadLock.Release();
             }
         }
     }

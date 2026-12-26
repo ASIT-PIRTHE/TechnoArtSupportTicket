@@ -260,12 +260,14 @@ namespace TechnoArtSupportTicketFrontEnd.Auth
 
         private static byte[] ParseBase64WithoutPadding(string base64)
         {
-            switch (base64.Length % 4)
+            // JWT uses Base64Url encoding ('-' and '_'); normalize to standard Base64 before decoding
+            var normalized = base64.Replace('-', '+').Replace('_', '/');
+            switch (normalized.Length % 4)
             {
-                case 2: base64 += "=="; break;
-                case 3: base64 += "="; break;
+                case 2: normalized += "=="; break;
+                case 3: normalized += "="; break;
             }
-            return Convert.FromBase64String(base64);
+            return Convert.FromBase64String(normalized);
         }
     }
 }

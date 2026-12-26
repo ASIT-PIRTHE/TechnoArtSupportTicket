@@ -1,4 +1,5 @@
 @inherits LayoutComponentBase
+@implements IDisposable
 @using Microsoft.AspNetCore.Components.Authorization
 @using System.Text.Json
 @inject AuthenticationStateProvider AuthStateProvider
@@ -107,7 +108,7 @@
                         <div class="dropdown">
                             <div class="d-flex align-items-center gap-2 cursor-pointer" id="userDropdown" data-bs-toggle="dropdown" aria-expanded="false" style="cursor: pointer;">
                                 <div class="avatar-circle">
-                                    @(context.User.Identity?.Name?.Substring(0, 1) ?? "U")
+                                    @(!string.IsNullOrEmpty(context.User.Identity?.Name) ? context.User.Identity.Name[..1].ToUpperInvariant() : "U")
                                 </div>
                                 <div class="d-none d-md-block">
                                     <div class="fw-semibold" style="font-size:0.9rem; line-height:1;">@context.User.Identity?.Name</div>
@@ -263,19 +264,37 @@
     private bool isLoadingNotif = false;
     private System.Threading.Timer? notifTimer;
 
+    private bool _disposed = false;
+
     protected override async Task OnInitializedAsync()
     {
+        NavigationManager.LocationChanged += HandleLocationChanged;
         var authState = await AuthStateProvider.GetAuthenticationStateAsync();
         if (authState.User.Identity?.IsAuthenticated == true)
         {
             await FetchUnreadCount();
             notifTimer = new System.Threading.Timer(async (e) => {
-                await InvokeAsync(async () => {
-                    await FetchUnreadCount();
-                    StateHasChanged();
-                });
+                if (_disposed) return;
+                try
+                {
+                    await InvokeAsync(async () => {
+                        if (_disposed) return;
+                        await FetchUnreadCount();
+                        StateHasChanged();
+                    });
+                }
+                catch { }
             }, null, TimeSpan.FromSeconds(30), TimeSpan.FromSeconds(30));
         }
+    }
+
+    private void HandleLocationChanged(object? sender, Microsoft.AspNetCore.Components.Routing.LocationChangedEventArgs e)
+    {
+        if (isSidebarOpen)
+        {
+            isSidebarOpen = false;
+        }
+        _ = InvokeAsync(StateHasChanged);
     }
 
     private void HandleSearchKeyDown(KeyboardEventArgs e)
@@ -451,6 +470,8 @@
 
     public void Dispose()
     {
+        _disposed = true;
+        NavigationManager.LocationChanged -= HandleLocationChanged;
         notifTimer?.Dispose();
     }
 }

@@ -1,0 +1,44 @@
+[
+  {
+    "Id": "SHIFT-CORE",
+    "ShiftName": "Core Day Shift",
+    "StartTime": "10:30",
+    "EndTime": "18:30",
+    "GraceMinutes": 15,
+    "HalfDayCutoffMinutes": 120,
+    "IsDefault": true,
+    "IsActive": true,
+    "Description": "Standard corporate working hours (Sun-Thu)",
+    "FormattedWindow": "10:30 AM - 06:30 PM",
+    "DurationHours": 8,
+    "IsOvernight": false
+  },
+  {
+    "Id": "SHIFT-MORNING",
+    "ShiftName": "Morning Support Shift",
+    "StartTime": "08:00",
+    "EndTime": "17:00",
+    "GraceMinutes": 15,
+    "HalfDayCutoffMinutes": 120,
+    "IsDefault": false,
+    "IsActive": true,
+    "Description": "Early client support \u0026 monitoring coverage",
+    "FormattedWindow": "08:00 AM - 05:00 PM",
+    "DurationHours": 9,
+    "IsOvernight": false
+  },
+  {
+    "Id": "SHIFT-EVENING",
+    "ShiftName": "Evening / Late Shift",
+    "StartTime": "12:00",
+    "EndTime": "21:00",
+    "GraceMinutes": 15,
+    "HalfDayCutoffMinutes": 120,
+    "IsDefault": false,
+    "IsActive": true,
+    "Description": "Extended afternoon and evening support coverage",
+    "FormattedWindow": "12:00 PM - 09:00 PM",
+    "DurationHours": 9,
+    "IsOvernight": false
+  }
+]

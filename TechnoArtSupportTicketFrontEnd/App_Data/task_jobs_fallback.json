@@ -1,0 +1,122 @@
+[
+  {
+    "JobId": "JOB-2026-00000001",
+    "JobTitle": "Requirement Analysis \u0026 Issue Investigation",
+    "TicketCategory": "ALL",
+    "Description": "",
+    "IsActive": true,
+    "CreatedBy": ""
+  },
+  {
+    "JobId": "JOB-2026-00000002",
+    "JobTitle": "Bug Reproduction \u0026 Root Cause Analysis",
+    "TicketCategory": "Bug / Defect",
+    "Description": "",
+    "IsActive": true,
+    "CreatedBy": ""
+  },
+  {
+    "JobId": "JOB-2026-00000003",
+    "JobTitle": "Backend API / Business Logic Fix",
+    "TicketCategory": "Bug / Defect",
+    "Description": "",
+    "IsActive": true,
+    "CreatedBy": ""
+  },
+  {
+    "JobId": "JOB-2026-00000004",
+    "JobTitle": "Frontend UI / Layout Adjustment",
+    "TicketCategory": "Feature / Enhancement",
+    "Description": "",
+    "IsActive": true,
+    "CreatedBy": ""
+  },
+  {
+    "JobId": "JOB-2026-00000005",
+    "JobTitle": "Database Query / Stored Procedure Update",
+    "TicketCategory": "Database / Data Fix",
+    "Description": "",
+    "IsActive": true,
+    "CreatedBy": ""
+  },
+  {
+    "JobId": "JOB-2026-00000006",
+    "JobTitle": "Report / PDF / Export Layout Fix",
+    "TicketCategory": "Report / Export",
+    "Description": "",
+    "IsActive": true,
+    "CreatedBy": ""
+  },
+  {
+    "JobId": "JOB-2026-00000007",
+    "JobTitle": "Data Patch / Migration \u0026 Verification",
+    "TicketCategory": "Database / Data Fix",
+    "Description": "",
+    "IsActive": true,
+    "CreatedBy": ""
+  },
+  {
+    "JobId": "JOB-2026-00000008",
+    "JobTitle": "Permission / Role Access Configuration",
+    "TicketCategory": "Access / Permission",
+    "Description": "",
+    "IsActive": true,
+    "CreatedBy": ""
+  },
+  {
+    "JobId": "JOB-2026-00000009",
+    "JobTitle": "QA \u0026 Regression Testing",
+    "TicketCategory": "Bug / Defect",
+    "Description": "",
+    "IsActive": true,
+    "CreatedBy": ""
+  },
+  {
+    "JobId": "JOB-2026-00000010",
+    "JobTitle": "UAT Support \u0026 Client Demo",
+    "TicketCategory": "Feature / Enhancement",
+    "Description": "",
+    "IsActive": true,
+    "CreatedBy": ""
+  },
+  {
+    "JobId": "JOB-2026-00000011",
+    "JobTitle": "Staging / Live Deployment \u0026 Release",
+    "TicketCategory": "Deployment / Server",
+    "Description": "",
+    "IsActive": true,
+    "CreatedBy": ""
+  },
+  {
+    "JobId": "JOB-2026-00000012",
+    "JobTitle": "Server / IIS / Network Configuration",
+    "TicketCategory": "Deployment / Server",
+    "Description": "",
+    "IsActive": true,
+    "CreatedBy": ""
+  },
+  {
+    "JobId": "JOB-2026-00000013",
+    "JobTitle": "Performance \u0026 Query Optimization",
+    "TicketCategory": "Database / Data Fix",
+    "Description": "",
+    "IsActive": true,
+    "CreatedBy": ""
+  },
+  {
+    "JobId": "JOB-2026-00000014",
+    "JobTitle": "Documentation \u0026 User Training",
+    "TicketCategory": "Support / Consultation",
+    "Description": "",
+    "IsActive": true,
+    "CreatedBy": ""
+  },
+  {
+    "JobId": "JOB-2026-00000015",
+    "JobTitle": "Client Follow-up \u0026 Closure Confirmation",
+    "TicketCategory": "ALL",
+    "Description": "",
+    "IsActive": true,
+    "CreatedBy": ""
+  }
+]

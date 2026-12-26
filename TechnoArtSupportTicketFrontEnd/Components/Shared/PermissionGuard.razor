@@ -40,13 +40,33 @@ else
     [Parameter] public EventCallback<EffectivePermission> OnPermissionLoaded { get; set; }
 
     private bool isChecking = true;
+    private string? _lastEvaluatedSignature;
     private EffectivePermission effectivePermission = EffectivePermission.None();
 
     protected override async Task OnParametersSetAsync()
     {
+        // Guard against re-evaluating on every parent re-render (prevents infinite render loop with OnPermissionLoaded)
+        var signature = $"{ModuleKey}|{FallbackRoles}";
+        if (string.Equals(_lastEvaluatedSignature, signature, StringComparison.Ordinal))
+        {
+            return;
+        }
+
+        _lastEvaluatedSignature = signature;
         isChecking = true;
-        effectivePermission = await PermissionService.GetPermissionAsync(ModuleKey, FallbackRoles);
-        isChecking = false;
+        try
+        {
+            effectivePermission = await PermissionService.GetPermissionAsync(ModuleKey, FallbackRoles);
+        }
+        catch
+        {
+            effectivePermission = EffectivePermission.None();
+        }
+        finally
+        {
+            isChecking = false;
+        }
+
         if (OnPermissionLoaded.HasDelegate)
         {
             await OnPermissionLoaded.InvokeAsync(effectivePermission);
