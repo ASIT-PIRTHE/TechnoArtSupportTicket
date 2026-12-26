@@ -321,10 +321,17 @@
                                     <label class="form-label small fw-semibold">Office Branch / Hub</label>
                                     <select class="form-select" @bind="newBranchId">
                                         <option value="">-- Main Hub / Default --</option>
-                                        @foreach (var b in branchList)
+                                        @* @foreach (var b in branchList)
                                         {
                                             var bid = GetPropString(b, "id", "branch_id");
                                             var bnm = GetPropString(b, "name", "branch_name");
+                                            <option value="@bid">@bnm</option>
+                                        } *@
+                                        @foreach (var b in branchList)
+                                        {
+                                            var bid = GetPropString(b, "id", "branch_id", "Id", "BranchId");
+                                            var bnm = GetPropString(b, "name", "branch_name", "Name", "BranchName");
+                                            if (string.IsNullOrEmpty(bid)) continue;
                                             <option value="@bid">@bnm</option>
                                         }
                                     </select>
@@ -1317,10 +1324,20 @@
         }
     }
 
+    // private async Task LoadBranches()
+    // {
+    //     branchList.Clear();
+    //     var payload = new APIDataAccParms { ProcName = "sp_attendance_operations", ProcID = "GET_BRANCHES" };
+    //     var result = await BackendApi.FetchDataAsync(payload);
+    //     if (result.HasValue)
+    //     {
+    //         ExtractItems(result.Value, el => branchList.Add(el));
+    //     }
+    // }
     private async Task LoadBranches()
     {
         branchList.Clear();
-        var payload = new APIDataAccParms { ProcName = "sp_attendance_operations", ProcID = "GET_BRANCHES" };
+        var payload = new APIDataAccParms { ProcName = "sp_ticket_operations", ProcID = "GET_BRANCHES" };
         var result = await BackendApi.FetchDataAsync(payload);
         if (result.HasValue)
         {

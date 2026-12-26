@@ -38,7 +38,7 @@ namespace TechnoArtSupportTicketFrontEnd.Controllers
             return null;
         }
 
-        private (string UserId, string Username, string Role, string TenantId) GetUserContextFromToken(string token)
+        private (string UserId, string Username, string Role, string TenantId,string hubId) GetUserContextFromToken(string token)
         {
             try
             {
@@ -47,11 +47,12 @@ namespace TechnoArtSupportTicketFrontEnd.Controllers
                 var username = claims.FirstOrDefault(c => c.Type == ClaimTypes.Name || c.Type == "name" || c.Type == "unique_name")?.Value ?? "";
                 var role = claims.FirstOrDefault(c => c.Type == ClaimTypes.Role || c.Type == "role" || c.Type == "Role")?.Value ?? "";
                 var tenantId = claims.FirstOrDefault(c => c.Type == "tenant_id" || c.Type == "TenantId" || c.Type == "tenant")?.Value ?? "";
-                return (userId, username, role, tenantId);
+                var hubId = claims.FirstOrDefault(c => c.Type == "hubId" || c.Type == "hubId" || c.Type == "hubId")?.Value ?? "";
+                return (userId, username, role, tenantId, hubId);
             }
             catch
             {
-                return ("", "", "", "");
+                return ("", "", "", "","");
             }
         }
 
@@ -148,7 +149,7 @@ namespace TechnoArtSupportTicketFrontEnd.Controllers
                     return Unauthorized(new { success = false, message = "Authentication failed: No access token issued." });
                 }
 
-                var (userId, username, role, tenantId) = GetUserContextFromToken(token);
+                var (userId, username, role, tenantId,hubId) = GetUserContextFromToken(token);
 
                 return Ok(new
                 {
@@ -160,7 +161,8 @@ namespace TechnoArtSupportTicketFrontEnd.Controllers
                         id = userId,
                         username = username,
                         role = role,
-                        tenantId = tenantId
+                        tenantId = tenantId,
+                        hubId= hubId
                     }
                 });
             }
@@ -183,7 +185,7 @@ namespace TechnoArtSupportTicketFrontEnd.Controllers
                 return Unauthorized(new { success = false, message = "Authorization token missing or invalid." });
             }
 
-            var (userId, username, role, tenantId) = GetUserContextFromToken(token);
+            var (userId, username, role, tenantId, hubId) = GetUserContextFromToken(token);
             if (string.IsNullOrEmpty(userId) && string.IsNullOrEmpty(username))
             {
                 return Unauthorized(new { success = false, message = "Invalid token claims." });
@@ -374,7 +376,7 @@ namespace TechnoArtSupportTicketFrontEnd.Controllers
                 return Unauthorized(new { success = false, message = "Authorization token missing." });
             }
 
-            var (_, username, _, _) = GetUserContextFromToken(token);
+            var (_, username, _, _,hubId) = GetUserContextFromToken(token);
             var targetDate = string.IsNullOrWhiteSpace(date) ? DateTime.Today.ToString("yyyy-MM-dd") : date.Trim();
 
             try
@@ -415,7 +417,7 @@ namespace TechnoArtSupportTicketFrontEnd.Controllers
                 return Unauthorized(new { success = false, message = "Authorization token missing." });
             }
 
-            var (userId, username, _, _) = GetUserContextFromToken(token);
+            var (userId, username, _, _,hubId) = GetUserContextFromToken(token);
             if (request == null)
             {
                 return BadRequest(new { success = false, message = "Punch request payload is required." });
@@ -466,7 +468,7 @@ namespace TechnoArtSupportTicketFrontEnd.Controllers
                 return Unauthorized(new { success = false, message = "Authorization token missing." });
             }
 
-            var (userId, username, _, _) = GetUserContextFromToken(token);
+            var (userId, username, _, _,hubId) = GetUserContextFromToken(token);
             if (request == null)
             {
                 return BadRequest(new { success = false, message = "Punch request payload is required." });
@@ -514,7 +516,7 @@ namespace TechnoArtSupportTicketFrontEnd.Controllers
                 return Unauthorized(new { success = false, message = "Authorization token missing." });
             }
 
-            var (userId, username, role, _) = GetUserContextFromToken(token);
+            var (userId, username, role, _,hubId) = GetUserContextFromToken(token);
             try
             {
                 var req = new APIDataAccParms
@@ -557,7 +559,7 @@ namespace TechnoArtSupportTicketFrontEnd.Controllers
                 return Unauthorized(new { success = false, message = "Authorization token missing." });
             }
 
-            var (userId, username, role, _) = GetUserContextFromToken(token);
+            var (userId, username, role, _,hubId) = GetUserContextFromToken(token);
             try
             {
                 var req = new APIDataAccParms
@@ -617,7 +619,7 @@ namespace TechnoArtSupportTicketFrontEnd.Controllers
                 toDate = fromDate; // Short leave is for a single date
             }
 
-            var (userId, username, _, _) = GetUserContextFromToken(token);
+            var (userId, username, _, _,hubId) = GetUserContextFromToken(token);
             try
             {
                 string reasonText = request.Reason?.Trim() ?? (isShortLeave ? "Short leave pass" : "Personal leave");
@@ -677,7 +679,7 @@ namespace TechnoArtSupportTicketFrontEnd.Controllers
                 return BadRequest(new { success = false, message = "LeaveId is required." });
             }
 
-            var (userId, username, role, _) = GetUserContextFromToken(token);
+            var (userId, username, role, _, hubId) = GetUserContextFromToken(token);
             try
             {
                 string status = (request.Status?.Trim().ToUpperInvariant() == "APPROVED" || request.IsApprove == true) ? "APPROVED" : "REJECTED";
@@ -786,7 +788,7 @@ namespace TechnoArtSupportTicketFrontEnd.Controllers
                 return Unauthorized(new { success = false, message = "Authorization token missing." });
             }
 
-            var (userId, username, role, tenantId) = GetUserContextFromToken(token);
+            var (userId, username, role, tenantId, hubId) = GetUserContextFromToken(token);
             try
             {
                 var req = new APIDataAccParms
@@ -867,7 +869,7 @@ namespace TechnoArtSupportTicketFrontEnd.Controllers
                 return BadRequest(new { success = false, message = "Title and Description are required." });
             }
 
-            var (userId, username, role, tenantId) = GetUserContextFromToken(token);
+            var (userId, username, role, tenantId, hubId) = GetUserContextFromToken(token);
             try
             {
                 var req = new APIDataAccParms
@@ -916,7 +918,7 @@ namespace TechnoArtSupportTicketFrontEnd.Controllers
                 return BadRequest(new { success = false, message = "TicketNumber and Comment are required." });
             }
 
-            var (userId, username, _, _) = GetUserContextFromToken(token);
+            var (userId, username, _, _, hubId) = GetUserContextFromToken(token);
             try
             {
                 var req = new APIDataAccParms
@@ -1046,7 +1048,7 @@ namespace TechnoArtSupportTicketFrontEnd.Controllers
                 return Unauthorized(new { success = false, message = "Authorization token missing." });
             }
 
-            var (userId, username, role, _) = GetUserContextFromToken(token);
+            var (userId, username, role, _, hubId) = GetUserContextFromToken(token);
             try
             {
                 var req = new APIDataAccParms
@@ -1129,7 +1131,7 @@ namespace TechnoArtSupportTicketFrontEnd.Controllers
                 return Unauthorized(new { success = false, message = "Authorization token missing." });
             }
 
-            var (userId, username, _, _) = GetUserContextFromToken(token);
+            var (userId, username, _, _, hubId) = GetUserContextFromToken(token);
             try
             {
                 var req = new APIDataAccParms
@@ -1170,7 +1172,7 @@ namespace TechnoArtSupportTicketFrontEnd.Controllers
                 return BadRequest(new { success = false, message = "FcmToken is required." });
             }
 
-            var (userId, username, _, _) = GetUserContextFromToken(token);
+            var (userId, username, _, _, hubId) = GetUserContextFromToken(token);
             try
             {
                 var req = new APIDataAccParms

@@ -3,56 +3,60 @@
   "WorkspaceRootPath": "F:\\Support_Ticket\\TechnoArtSupportTicket\\TechnoArtSupportTicketFrontEnd\\",
   "Documents": [
     {
-      "AbsoluteMoniker": "D:0:0:{43248DB0-A1E2-4D97-9ED7-FE80C7A1BB05}|TechnoArtSupportTicketFrontEnd.csproj|f:\\support_ticket\\technoartsupportticket\\technoartsupportticketfrontend\\appsettings.json||{90A6B3A7-C1A3-4009-A288-E2FF89E96FA0}",
-      "RelativeMoniker": "D:0:0:{43248DB0-A1E2-4D97-9ED7-FE80C7A1BB05}|TechnoArtSupportTicketFrontEnd.csproj|solutionrelative:appsettings.json||{90A6B3A7-C1A3-4009-A288-E2FF89E96FA0}"
+      "AbsoluteMoniker": "D:0:0:{43248DB0-A1E2-4D97-9ED7-FE80C7A1BB05}|TechnoArtSupportTicketFrontEnd.csproj|f:\\support_ticket\\technoartsupportticket\\technoartsupportticketfrontend\\controllers\\mobileapicontroller.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{43248DB0-A1E2-4D97-9ED7-FE80C7A1BB05}|TechnoArtSupportTicketFrontEnd.csproj|solutionrelative:controllers\\mobileapicontroller.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{43248DB0-A1E2-4D97-9ED7-FE80C7A1BB05}|TechnoArtSupportTicketFrontEnd.csproj|f:\\support_ticket\\technoartsupportticket\\technoartsupportticketfrontend\\components\\pages\\employees.razor||{40D31677-CBC0-4297-A9EF-89D907823A98}",
+      "RelativeMoniker": "D:0:0:{43248DB0-A1E2-4D97-9ED7-FE80C7A1BB05}|TechnoArtSupportTicketFrontEnd.csproj|solutionrelative:components\\pages\\employees.razor||{40D31677-CBC0-4297-A9EF-89D907823A98}"
     },
     {
       "AbsoluteMoniker": "D:0:0:{43248DB0-A1E2-4D97-9ED7-FE80C7A1BB05}|TechnoArtSupportTicketFrontEnd.csproj|f:\\support_ticket\\technoartsupportticket\\technoartsupportticketfrontend\\services\\apiservice.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
       "RelativeMoniker": "D:0:0:{43248DB0-A1E2-4D97-9ED7-FE80C7A1BB05}|TechnoArtSupportTicketFrontEnd.csproj|solutionrelative:services\\apiservice.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
     },
     {
-      "AbsoluteMoniker": "D:0:0:{43248DB0-A1E2-4D97-9ED7-FE80C7A1BB05}|TechnoArtSupportTicketFrontEnd.csproj|f:\\support_ticket\\technoartsupportticket\\technoartsupportticketfrontend\\services\\ticketfileservice.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
-      "RelativeMoniker": "D:0:0:{43248DB0-A1E2-4D97-9ED7-FE80C7A1BB05}|TechnoArtSupportTicketFrontEnd.csproj|solutionrelative:services\\ticketfileservice.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
-    },
-    {
-      "AbsoluteMoniker": "D:0:0:{43248DB0-A1E2-4D97-9ED7-FE80C7A1BB05}|TechnoArtSupportTicketFrontEnd.csproj|f:\\support_ticket\\technoartsupportticket\\technoartsupportticketfrontend\\components\\pages\\raiseticket.razor||{40D31677-CBC0-4297-A9EF-89D907823A98}",
-      "RelativeMoniker": "D:0:0:{43248DB0-A1E2-4D97-9ED7-FE80C7A1BB05}|TechnoArtSupportTicketFrontEnd.csproj|solutionrelative:components\\pages\\raiseticket.razor||{40D31677-CBC0-4297-A9EF-89D907823A98}"
-    },
-    {
-      "AbsoluteMoniker": "D:0:0:{43248DB0-A1E2-4D97-9ED7-FE80C7A1BB05}|TechnoArtSupportTicketFrontEnd.csproj|f:\\support_ticket\\technoartsupportticket\\technoartsupportticketfrontend\\components\\pages\\mytickets.razor||{40D31677-CBC0-4297-A9EF-89D907823A98}",
-      "RelativeMoniker": "D:0:0:{43248DB0-A1E2-4D97-9ED7-FE80C7A1BB05}|TechnoArtSupportTicketFrontEnd.csproj|solutionrelative:components\\pages\\mytickets.razor||{40D31677-CBC0-4297-A9EF-89D907823A98}"
-    },
-    {
-      "AbsoluteMoniker": "D:0:0:{43248DB0-A1E2-4D97-9ED7-FE80C7A1BB05}|TechnoArtSupportTicketFrontEnd.csproj|f:\\support_ticket\\technoartsupportticket\\technoartsupportticketfrontend\\components\\pages\\ticketdetails.razor||{40D31677-CBC0-4297-A9EF-89D907823A98}",
-      "RelativeMoniker": "D:0:0:{43248DB0-A1E2-4D97-9ED7-FE80C7A1BB05}|TechnoArtSupportTicketFrontEnd.csproj|solutionrelative:components\\pages\\ticketdetails.razor||{40D31677-CBC0-4297-A9EF-89D907823A98}"
-    },
-    {
-      "AbsoluteMoniker": "D:0:0:{43248DB0-A1E2-4D97-9ED7-FE80C7A1BB05}|TechnoArtSupportTicketFrontEnd.csproj|f:\\support_ticket\\technoartsupportticket\\technoartsupportticketfrontend\\components\\pages\\mytasks.razor||{40D31677-CBC0-4297-A9EF-89D907823A98}",
-      "RelativeMoniker": "D:0:0:{43248DB0-A1E2-4D97-9ED7-FE80C7A1BB05}|TechnoArtSupportTicketFrontEnd.csproj|solutionrelative:components\\pages\\mytasks.razor||{40D31677-CBC0-4297-A9EF-89D907823A98}"
-    },
-    {
-      "AbsoluteMoniker": "D:0:0:{43248DB0-A1E2-4D97-9ED7-FE80C7A1BB05}|TechnoArtSupportTicketFrontEnd.csproj|f:\\support_ticket\\technoartsupportticket\\technoartsupportticketfrontend\\components\\pages\\taskdetails.razor||{40D31677-CBC0-4297-A9EF-89D907823A98}",
-      "RelativeMoniker": "D:0:0:{43248DB0-A1E2-4D97-9ED7-FE80C7A1BB05}|TechnoArtSupportTicketFrontEnd.csproj|solutionrelative:components\\pages\\taskdetails.razor||{40D31677-CBC0-4297-A9EF-89D907823A98}"
-    },
-    {
       "AbsoluteMoniker": "D:0:0:{43248DB0-A1E2-4D97-9ED7-FE80C7A1BB05}|TechnoArtSupportTicketFrontEnd.csproj|f:\\support_ticket\\technoartsupportticket\\technoartsupportticketfrontend\\components\\pages\\login.razor||{40D31677-CBC0-4297-A9EF-89D907823A98}",
       "RelativeMoniker": "D:0:0:{43248DB0-A1E2-4D97-9ED7-FE80C7A1BB05}|TechnoArtSupportTicketFrontEnd.csproj|solutionrelative:components\\pages\\login.razor||{40D31677-CBC0-4297-A9EF-89D907823A98}"
-    },
-    {
-      "AbsoluteMoniker": "D:0:0:{43248DB0-A1E2-4D97-9ED7-FE80C7A1BB05}|TechnoArtSupportTicketFrontEnd.csproj|f:\\support_ticket\\technoartsupportticket\\technoartsupportticketfrontend\\components\\pages\\attendance\\terminal.razor||{40D31677-CBC0-4297-A9EF-89D907823A98}",
-      "RelativeMoniker": "D:0:0:{43248DB0-A1E2-4D97-9ED7-FE80C7A1BB05}|TechnoArtSupportTicketFrontEnd.csproj|solutionrelative:components\\pages\\attendance\\terminal.razor||{40D31677-CBC0-4297-A9EF-89D907823A98}"
-    },
-    {
-      "AbsoluteMoniker": "D:0:0:{43248DB0-A1E2-4D97-9ED7-FE80C7A1BB05}|TechnoArtSupportTicketFrontEnd.csproj|f:\\support_ticket\\technoartsupportticket\\technoartsupportticketfrontend\\components\\pages\\attendance\\attendancereports.razor||{40D31677-CBC0-4297-A9EF-89D907823A98}",
-      "RelativeMoniker": "D:0:0:{43248DB0-A1E2-4D97-9ED7-FE80C7A1BB05}|TechnoArtSupportTicketFrontEnd.csproj|solutionrelative:components\\pages\\attendance\\attendancereports.razor||{40D31677-CBC0-4297-A9EF-89D907823A98}"
     },
     {
       "AbsoluteMoniker": "D:0:0:{43248DB0-A1E2-4D97-9ED7-FE80C7A1BB05}|TechnoArtSupportTicketFrontEnd.csproj|f:\\support_ticket\\technoartsupportticket\\technoartsupportticketfrontend\\components\\pages\\attendance\\attendanceapprovals.razor||{40D31677-CBC0-4297-A9EF-89D907823A98}",
       "RelativeMoniker": "D:0:0:{43248DB0-A1E2-4D97-9ED7-FE80C7A1BB05}|TechnoArtSupportTicketFrontEnd.csproj|solutionrelative:components\\pages\\attendance\\attendanceapprovals.razor||{40D31677-CBC0-4297-A9EF-89D907823A98}"
     },
     {
-      "AbsoluteMoniker": "D:0:0:{43248DB0-A1E2-4D97-9ED7-FE80C7A1BB05}|TechnoArtSupportTicketFrontEnd.csproj|f:\\support_ticket\\technoartsupportticket\\technoartsupportticketfrontend\\components\\pages\\employees.razor||{40D31677-CBC0-4297-A9EF-89D907823A98}",
-      "RelativeMoniker": "D:0:0:{43248DB0-A1E2-4D97-9ED7-FE80C7A1BB05}|TechnoArtSupportTicketFrontEnd.csproj|solutionrelative:components\\pages\\employees.razor||{40D31677-CBC0-4297-A9EF-89D907823A98}"
+      "AbsoluteMoniker": "D:0:0:{43248DB0-A1E2-4D97-9ED7-FE80C7A1BB05}|TechnoArtSupportTicketFrontEnd.csproj|f:\\support_ticket\\technoartsupportticket\\technoartsupportticketfrontend\\appsettings.json||{90A6B3A7-C1A3-4009-A288-E2FF89E96FA0}",
+      "RelativeMoniker": "D:0:0:{43248DB0-A1E2-4D97-9ED7-FE80C7A1BB05}|TechnoArtSupportTicketFrontEnd.csproj|solutionrelative:appsettings.json||{90A6B3A7-C1A3-4009-A288-E2FF89E96FA0}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{43248DB0-A1E2-4D97-9ED7-FE80C7A1BB05}|TechnoArtSupportTicketFrontEnd.csproj|f:\\support_ticket\\technoartsupportticket\\technoartsupportticketfrontend\\components\\pages\\ticketdetails.razor||{40D31677-CBC0-4297-A9EF-89D907823A98}",
+      "RelativeMoniker": "D:0:0:{43248DB0-A1E2-4D97-9ED7-FE80C7A1BB05}|TechnoArtSupportTicketFrontEnd.csproj|solutionrelative:components\\pages\\ticketdetails.razor||{40D31677-CBC0-4297-A9EF-89D907823A98}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{43248DB0-A1E2-4D97-9ED7-FE80C7A1BB05}|TechnoArtSupportTicketFrontEnd.csproj|f:\\support_ticket\\technoartsupportticket\\technoartsupportticketfrontend\\components\\pages\\raiseticket.razor||{40D31677-CBC0-4297-A9EF-89D907823A98}",
+      "RelativeMoniker": "D:0:0:{43248DB0-A1E2-4D97-9ED7-FE80C7A1BB05}|TechnoArtSupportTicketFrontEnd.csproj|solutionrelative:components\\pages\\raiseticket.razor||{40D31677-CBC0-4297-A9EF-89D907823A98}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{43248DB0-A1E2-4D97-9ED7-FE80C7A1BB05}|TechnoArtSupportTicketFrontEnd.csproj|f:\\support_ticket\\technoartsupportticket\\technoartsupportticketfrontend\\components\\pages\\attendance\\terminal.razor||{40D31677-CBC0-4297-A9EF-89D907823A98}",
+      "RelativeMoniker": "D:0:0:{43248DB0-A1E2-4D97-9ED7-FE80C7A1BB05}|TechnoArtSupportTicketFrontEnd.csproj|solutionrelative:components\\pages\\attendance\\terminal.razor||{40D31677-CBC0-4297-A9EF-89D907823A98}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{43248DB0-A1E2-4D97-9ED7-FE80C7A1BB05}|TechnoArtSupportTicketFrontEnd.csproj|f:\\support_ticket\\technoartsupportticket\\technoartsupportticketfrontend\\components\\pages\\taskdetails.razor||{40D31677-CBC0-4297-A9EF-89D907823A98}",
+      "RelativeMoniker": "D:0:0:{43248DB0-A1E2-4D97-9ED7-FE80C7A1BB05}|TechnoArtSupportTicketFrontEnd.csproj|solutionrelative:components\\pages\\taskdetails.razor||{40D31677-CBC0-4297-A9EF-89D907823A98}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{43248DB0-A1E2-4D97-9ED7-FE80C7A1BB05}|TechnoArtSupportTicketFrontEnd.csproj|f:\\support_ticket\\technoartsupportticket\\technoartsupportticketfrontend\\services\\ticketfileservice.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{43248DB0-A1E2-4D97-9ED7-FE80C7A1BB05}|TechnoArtSupportTicketFrontEnd.csproj|solutionrelative:services\\ticketfileservice.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{43248DB0-A1E2-4D97-9ED7-FE80C7A1BB05}|TechnoArtSupportTicketFrontEnd.csproj|f:\\support_ticket\\technoartsupportticket\\technoartsupportticketfrontend\\components\\pages\\mytickets.razor||{40D31677-CBC0-4297-A9EF-89D907823A98}",
+      "RelativeMoniker": "D:0:0:{43248DB0-A1E2-4D97-9ED7-FE80C7A1BB05}|TechnoArtSupportTicketFrontEnd.csproj|solutionrelative:components\\pages\\mytickets.razor||{40D31677-CBC0-4297-A9EF-89D907823A98}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{43248DB0-A1E2-4D97-9ED7-FE80C7A1BB05}|TechnoArtSupportTicketFrontEnd.csproj|f:\\support_ticket\\technoartsupportticket\\technoartsupportticketfrontend\\components\\pages\\mytasks.razor||{40D31677-CBC0-4297-A9EF-89D907823A98}",
+      "RelativeMoniker": "D:0:0:{43248DB0-A1E2-4D97-9ED7-FE80C7A1BB05}|TechnoArtSupportTicketFrontEnd.csproj|solutionrelative:components\\pages\\mytasks.razor||{40D31677-CBC0-4297-A9EF-89D907823A98}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{43248DB0-A1E2-4D97-9ED7-FE80C7A1BB05}|TechnoArtSupportTicketFrontEnd.csproj|f:\\support_ticket\\technoartsupportticket\\technoartsupportticketfrontend\\components\\pages\\attendance\\attendancereports.razor||{40D31677-CBC0-4297-A9EF-89D907823A98}",
+      "RelativeMoniker": "D:0:0:{43248DB0-A1E2-4D97-9ED7-FE80C7A1BB05}|TechnoArtSupportTicketFrontEnd.csproj|solutionrelative:components\\pages\\attendance\\attendancereports.razor||{40D31677-CBC0-4297-A9EF-89D907823A98}"
     },
     {
       "AbsoluteMoniker": "D:0:0:{43248DB0-A1E2-4D97-9ED7-FE80C7A1BB05}|TechnoArtSupportTicketFrontEnd.csproj|f:\\support_ticket\\technoartsupportticket\\technoartsupportticketfrontend\\components\\pages\\attendance\\branches.razor||{40D31677-CBC0-4297-A9EF-89D907823A98}",
@@ -70,7 +74,7 @@
       "DocumentGroups": [
         {
           "DockedHeight": 318,
-          "SelectedChildIndex": 40,
+          "SelectedChildIndex": 36,
           "Children": [
             {
               "$type": "Bookmark",
@@ -214,46 +218,72 @@
             },
             {
               "$type": "Document",
-              "DocumentIndex": 2,
-              "Title": "TicketFileService.cs",
-              "DocumentMoniker": "F:\\Support_Ticket\\TechnoArtSupportTicket\\TechnoArtSupportTicketFrontEnd\\Services\\TicketFileService.cs",
-              "RelativeDocumentMoniker": "Services\\TicketFileService.cs",
-              "ToolTip": "F:\\Support_Ticket\\TechnoArtSupportTicket\\TechnoArtSupportTicketFrontEnd\\Services\\TicketFileService.cs",
-              "RelativeToolTip": "Services\\TicketFileService.cs",
-              "ViewState": "AgIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==",
-              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
-              "WhenOpened": "2026-12-10T12:58:07.34Z",
+              "DocumentIndex": 1,
+              "Title": "Employees.razor",
+              "DocumentMoniker": "F:\\Support_Ticket\\TechnoArtSupportTicket\\TechnoArtSupportTicketFrontEnd\\Components\\Pages\\Employees.razor",
+              "RelativeDocumentMoniker": "Components\\Pages\\Employees.razor",
+              "ToolTip": "F:\\Support_Ticket\\TechnoArtSupportTicket\\TechnoArtSupportTicketFrontEnd\\Components\\Pages\\Employees.razor",
+              "RelativeToolTip": "Components\\Pages\\Employees.razor",
+              "ViewState": "AgIAADgHAAAAAAAAAAAkwEAHAAAlAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000759|",
+              "WhenOpened": "2026-12-21T06:51:29.14Z",
               "EditorCaption": ""
             },
             {
               "$type": "Document",
-              "DocumentIndex": 7,
-              "Title": "TaskDetails.razor",
-              "DocumentMoniker": "F:\\Support_Ticket\\TechnoArtSupportTicket\\TechnoArtSupportTicketFrontEnd\\Components\\Pages\\TaskDetails.razor",
-              "RelativeDocumentMoniker": "Components\\Pages\\TaskDetails.razor",
-              "ToolTip": "F:\\Support_Ticket\\TechnoArtSupportTicket\\TechnoArtSupportTicketFrontEnd\\Components\\Pages\\TaskDetails.razor",
-              "RelativeToolTip": "Components\\Pages\\TaskDetails.razor",
-              "ViewState": "AgIAAAAAAAAAAAAAAAAAAPEBAAAaAAAAAAAAAA==",
-              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000759|",
-              "WhenOpened": "2026-12-09T13:15:17.152Z",
+              "DocumentIndex": 0,
+              "Title": "MobileApiController.cs",
+              "DocumentMoniker": "F:\\Support_Ticket\\TechnoArtSupportTicket\\TechnoArtSupportTicketFrontEnd\\Controllers\\MobileApiController.cs",
+              "RelativeDocumentMoniker": "Controllers\\MobileApiController.cs",
+              "ToolTip": "F:\\Support_Ticket\\TechnoArtSupportTicket\\TechnoArtSupportTicketFrontEnd\\Controllers\\MobileApiController.cs",
+              "RelativeToolTip": "Controllers\\MobileApiController.cs",
+              "ViewState": "AgIAAO0EAAAAAAAAAAAiwPMEAAAOAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2026-12-15T12:01:25.374Z",
+              "EditorCaption": ""
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 5,
+              "Title": "appsettings.json",
+              "DocumentMoniker": "F:\\Support_Ticket\\TechnoArtSupportTicket\\TechnoArtSupportTicketFrontEnd\\appsettings.json",
+              "RelativeDocumentMoniker": "appsettings.json",
+              "ToolTip": "F:\\Support_Ticket\\TechnoArtSupportTicket\\TechnoArtSupportTicketFrontEnd\\appsettings.json",
+              "RelativeToolTip": "appsettings.json",
+              "ViewState": "AgIAAAAAAAAAAAAAAAAAAA4AAAAsAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.001642|",
+              "WhenOpened": "2026-12-05T13:34:49.443Z",
+              "EditorCaption": ""
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 2,
+              "Title": "ApiService.cs",
+              "DocumentMoniker": "F:\\Support_Ticket\\TechnoArtSupportTicket\\TechnoArtSupportTicketFrontEnd\\Services\\ApiService.cs",
+              "RelativeDocumentMoniker": "Services\\ApiService.cs",
+              "ToolTip": "F:\\Support_Ticket\\TechnoArtSupportTicket\\TechnoArtSupportTicketFrontEnd\\Services\\ApiService.cs",
+              "RelativeToolTip": "Services\\ApiService.cs",
+              "ViewState": "AgIAAP4AAAAAAAAAAAAcwLUBAAABAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2026-12-05T12:56:59.632Z",
               "EditorCaption": ""
             },
             {
               "$type": "Document",
               "DocumentIndex": 4,
-              "Title": "MyTickets.razor",
-              "DocumentMoniker": "F:\\Support_Ticket\\TechnoArtSupportTicket\\TechnoArtSupportTicketFrontEnd\\Components\\Pages\\MyTickets.razor",
-              "RelativeDocumentMoniker": "Components\\Pages\\MyTickets.razor",
-              "ToolTip": "F:\\Support_Ticket\\TechnoArtSupportTicket\\TechnoArtSupportTicketFrontEnd\\Components\\Pages\\MyTickets.razor",
-              "RelativeToolTip": "Components\\Pages\\MyTickets.razor",
-              "ViewState": "AgIAAAAAAAAAAAAAAAAAAAwAAAAAAAAAAAAAAA==",
+              "Title": "AttendanceApprovals.razor",
+              "DocumentMoniker": "F:\\Support_Ticket\\TechnoArtSupportTicket\\TechnoArtSupportTicketFrontEnd\\Components\\Pages\\Attendance\\AttendanceApprovals.razor",
+              "RelativeDocumentMoniker": "Components\\Pages\\Attendance\\AttendanceApprovals.razor",
+              "ToolTip": "F:\\Support_Ticket\\TechnoArtSupportTicket\\TechnoArtSupportTicketFrontEnd\\Components\\Pages\\Attendance\\AttendanceApprovals.razor",
+              "RelativeToolTip": "Components\\Pages\\Attendance\\AttendanceApprovals.razor",
+              "ViewState": "AgIAADQCAAAAAAAAAAAkwEcCAABVAAAAAAAAAA==",
               "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000759|",
-              "WhenOpened": "2026-12-08T12:32:23.322Z",
+              "WhenOpened": "2026-11-26T16:45:09.755Z",
               "EditorCaption": ""
             },
             {
               "$type": "Document",
-              "DocumentIndex": 3,
+              "DocumentIndex": 7,
               "Title": "RaiseTicket.razor",
               "DocumentMoniker": "F:\\Support_Ticket\\TechnoArtSupportTicket\\TechnoArtSupportTicketFrontEnd\\Components\\Pages\\RaiseTicket.razor",
               "RelativeDocumentMoniker": "Components\\Pages\\RaiseTicket.razor",
@@ -261,38 +291,84 @@
               "RelativeToolTip": "Components\\Pages\\RaiseTicket.razor",
               "ViewState": "AgIAAAEDAAAAAAAAAAAkwAkDAAAPAAAAAAAAAA==",
               "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000759|",
-              "WhenOpened": "2026-12-05T13:26:09.072Z",
-              "EditorCaption": ""
+              "WhenOpened": "2026-12-05T13:26:09.072Z"
             },
             {
               "$type": "Document",
-              "DocumentIndex": 1,
-              "Title": "ApiService.cs",
-              "DocumentMoniker": "F:\\Support_Ticket\\TechnoArtSupportTicket\\TechnoArtSupportTicketFrontEnd\\Services\\ApiService.cs",
-              "RelativeDocumentMoniker": "Services\\ApiService.cs",
-              "ToolTip": "F:\\Support_Ticket\\TechnoArtSupportTicket\\TechnoArtSupportTicketFrontEnd\\Services\\ApiService.cs*",
-              "RelativeToolTip": "Services\\ApiService.cs*",
-              "ViewState": "AgIAAH0BAAAAAAAAAAA7wI4BAABWAAAAAAAAAA==",
-              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
-              "WhenOpened": "2026-12-05T12:56:59.632Z",
-              "EditorCaption": ""
-            },
-            {
-              "$type": "Document",
-              "DocumentIndex": 0,
-              "Title": "appsettings.json",
-              "DocumentMoniker": "F:\\Support_Ticket\\TechnoArtSupportTicket\\TechnoArtSupportTicketFrontEnd\\appsettings.json",
-              "RelativeDocumentMoniker": "appsettings.json",
-              "ToolTip": "F:\\Support_Ticket\\TechnoArtSupportTicket\\TechnoArtSupportTicketFrontEnd\\appsettings.json",
-              "RelativeToolTip": "appsettings.json",
-              "ViewState": "AgIAAAAAAAAAAAAAAAAAAAEAAAAuAAAAAAAAAA==",
-              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.001642|",
-              "WhenOpened": "2026-12-05T13:34:49.443Z",
+              "DocumentIndex": 3,
+              "Title": "Login.razor",
+              "DocumentMoniker": "F:\\Support_Ticket\\TechnoArtSupportTicket\\TechnoArtSupportTicketFrontEnd\\Components\\Pages\\Login.razor",
+              "RelativeDocumentMoniker": "Components\\Pages\\Login.razor",
+              "ToolTip": "F:\\Support_Ticket\\TechnoArtSupportTicket\\TechnoArtSupportTicketFrontEnd\\Components\\Pages\\Login.razor",
+              "RelativeToolTip": "Components\\Pages\\Login.razor",
+              "ViewState": "AgIAACACAAAAAAAAAAAAADoCAAAAAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000759|",
+              "WhenOpened": "2026-11-26T16:30:03.184Z",
               "EditorCaption": ""
             },
             {
               "$type": "Document",
               "DocumentIndex": 6,
+              "Title": "TicketDetails.razor",
+              "DocumentMoniker": "F:\\Support_Ticket\\TechnoArtSupportTicket\\TechnoArtSupportTicketFrontEnd\\Components\\Pages\\TicketDetails.razor",
+              "RelativeDocumentMoniker": "Components\\Pages\\TicketDetails.razor",
+              "ToolTip": "F:\\Support_Ticket\\TechnoArtSupportTicket\\TechnoArtSupportTicketFrontEnd\\Components\\Pages\\TicketDetails.razor",
+              "RelativeToolTip": "Components\\Pages\\TicketDetails.razor",
+              "ViewState": "AgIAAEwEAAAAAAAAAAAgwFwEAAABAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000759|",
+              "WhenOpened": "2026-12-10T04:24:00.2Z"
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 8,
+              "Title": "Terminal.razor",
+              "DocumentMoniker": "F:\\Support_Ticket\\TechnoArtSupportTicket\\TechnoArtSupportTicketFrontEnd\\Components\\Pages\\Attendance\\Terminal.razor",
+              "RelativeDocumentMoniker": "Components\\Pages\\Attendance\\Terminal.razor",
+              "ToolTip": "F:\\Support_Ticket\\TechnoArtSupportTicket\\TechnoArtSupportTicketFrontEnd\\Components\\Pages\\Attendance\\Terminal.razor",
+              "RelativeToolTip": "Components\\Pages\\Attendance\\Terminal.razor",
+              "ViewState": "AgIAAB8BAAAAAAAAAAApwDMBAAAAAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000759|",
+              "WhenOpened": "2026-11-26T14:12:24.712Z"
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 9,
+              "Title": "TaskDetails.razor",
+              "DocumentMoniker": "F:\\Support_Ticket\\TechnoArtSupportTicket\\TechnoArtSupportTicketFrontEnd\\Components\\Pages\\TaskDetails.razor",
+              "RelativeDocumentMoniker": "Components\\Pages\\TaskDetails.razor",
+              "ToolTip": "F:\\Support_Ticket\\TechnoArtSupportTicket\\TechnoArtSupportTicketFrontEnd\\Components\\Pages\\TaskDetails.razor",
+              "RelativeToolTip": "Components\\Pages\\TaskDetails.razor",
+              "ViewState": "AgIAAAAAAAAAAAAAAAAAAPEBAAAaAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000759|",
+              "WhenOpened": "2026-12-09T13:15:17.152Z"
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 11,
+              "Title": "MyTickets.razor",
+              "DocumentMoniker": "F:\\Support_Ticket\\TechnoArtSupportTicket\\TechnoArtSupportTicketFrontEnd\\Components\\Pages\\MyTickets.razor",
+              "RelativeDocumentMoniker": "Components\\Pages\\MyTickets.razor",
+              "ToolTip": "F:\\Support_Ticket\\TechnoArtSupportTicket\\TechnoArtSupportTicketFrontEnd\\Components\\Pages\\MyTickets.razor",
+              "RelativeToolTip": "Components\\Pages\\MyTickets.razor",
+              "ViewState": "AgIAAAAAAAAAAAAAAAAAAAwAAAAAAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000759|",
+              "WhenOpened": "2026-12-08T12:32:23.322Z"
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 10,
+              "Title": "TicketFileService.cs",
+              "DocumentMoniker": "F:\\Support_Ticket\\TechnoArtSupportTicket\\TechnoArtSupportTicketFrontEnd\\Services\\TicketFileService.cs",
+              "RelativeDocumentMoniker": "Services\\TicketFileService.cs",
+              "ToolTip": "F:\\Support_Ticket\\TechnoArtSupportTicket\\TechnoArtSupportTicketFrontEnd\\Services\\TicketFileService.cs",
+              "RelativeToolTip": "Services\\TicketFileService.cs",
+              "ViewState": "AgIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2026-12-10T12:58:07.34Z"
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 12,
               "Title": "MyTasks.razor",
               "DocumentMoniker": "F:\\Support_Ticket\\TechnoArtSupportTicket\\TechnoArtSupportTicketFrontEnd\\Components\\Pages\\MyTasks.razor",
               "RelativeDocumentMoniker": "Components\\Pages\\MyTasks.razor",
@@ -300,51 +376,11 @@
               "RelativeToolTip": "Components\\Pages\\MyTasks.razor",
               "ViewState": "AgIAAAAAAAAAAAAAAAAAAC4AAABkAAAAAAAAAA==",
               "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000759|",
-              "WhenOpened": "2026-12-09T13:30:28.817Z",
-              "EditorCaption": ""
+              "WhenOpened": "2026-12-09T13:30:28.817Z"
             },
             {
               "$type": "Document",
-              "DocumentIndex": 5,
-              "Title": "TicketDetails.razor",
-              "DocumentMoniker": "F:\\Support_Ticket\\TechnoArtSupportTicket\\TechnoArtSupportTicketFrontEnd\\Components\\Pages\\TicketDetails.razor",
-              "RelativeDocumentMoniker": "Components\\Pages\\TicketDetails.razor",
-              "ToolTip": "F:\\Support_Ticket\\TechnoArtSupportTicket\\TechnoArtSupportTicketFrontEnd\\Components\\Pages\\TicketDetails.razor",
-              "RelativeToolTip": "Components\\Pages\\TicketDetails.razor",
-              "ViewState": "AgIAAAAAAAAAAAAAAAAAAPwCAAABAAAAAAAAAA==",
-              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000759|",
-              "WhenOpened": "2026-12-10T04:24:00.2Z",
-              "EditorCaption": ""
-            },
-            {
-              "$type": "Document",
-              "DocumentIndex": 9,
-              "Title": "Terminal.razor",
-              "DocumentMoniker": "F:\\Support_Ticket\\TechnoArtSupportTicket\\TechnoArtSupportTicketFrontEnd\\Components\\Pages\\Attendance\\Terminal.razor",
-              "RelativeDocumentMoniker": "Components\\Pages\\Attendance\\Terminal.razor",
-              "ToolTip": "F:\\Support_Ticket\\TechnoArtSupportTicket\\TechnoArtSupportTicketFrontEnd\\Components\\Pages\\Attendance\\Terminal.razor",
-              "RelativeToolTip": "Components\\Pages\\Attendance\\Terminal.razor",
-              "ViewState": "AgIAADICAAAAAAAAAAAQwDoCAAAKAAAAAAAAAA==",
-              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000759|",
-              "WhenOpened": "2026-11-26T14:12:24.712Z",
-              "EditorCaption": ""
-            },
-            {
-              "$type": "Document",
-              "DocumentIndex": 8,
-              "Title": "Login.razor",
-              "DocumentMoniker": "F:\\Support_Ticket\\TechnoArtSupportTicket\\TechnoArtSupportTicketFrontEnd\\Components\\Pages\\Login.razor",
-              "RelativeDocumentMoniker": "Components\\Pages\\Login.razor",
-              "ToolTip": "F:\\Support_Ticket\\TechnoArtSupportTicket\\TechnoArtSupportTicketFrontEnd\\Components\\Pages\\Login.razor",
-              "RelativeToolTip": "Components\\Pages\\Login.razor",
-              "ViewState": "AgIAAIgAAAAAAAAAAAAkwJMAAABhAAAAAAAAAA==",
-              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000759|",
-              "WhenOpened": "2026-11-26T16:30:03.184Z",
-              "EditorCaption": ""
-            },
-            {
-              "$type": "Document",
-              "DocumentIndex": 10,
+              "DocumentIndex": 13,
               "Title": "AttendanceReports.razor",
               "DocumentMoniker": "F:\\Support_Ticket\\TechnoArtSupportTicket\\TechnoArtSupportTicketFrontEnd\\Components\\Pages\\Attendance\\AttendanceReports.razor",
               "RelativeDocumentMoniker": "Components\\Pages\\Attendance\\AttendanceReports.razor",
@@ -356,31 +392,7 @@
             },
             {
               "$type": "Document",
-              "DocumentIndex": 11,
-              "Title": "AttendanceApprovals.razor",
-              "DocumentMoniker": "F:\\Support_Ticket\\TechnoArtSupportTicket\\TechnoArtSupportTicketFrontEnd\\Components\\Pages\\Attendance\\AttendanceApprovals.razor",
-              "RelativeDocumentMoniker": "Components\\Pages\\Attendance\\AttendanceApprovals.razor",
-              "ToolTip": "F:\\Support_Ticket\\TechnoArtSupportTicket\\TechnoArtSupportTicketFrontEnd\\Components\\Pages\\Attendance\\AttendanceApprovals.razor",
-              "RelativeToolTip": "Components\\Pages\\Attendance\\AttendanceApprovals.razor",
-              "ViewState": "AgIAABoDAAAAAAAAAAAowC0DAAABAAAAAAAAAA==",
-              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000759|",
-              "WhenOpened": "2026-11-26T16:45:09.755Z"
-            },
-            {
-              "$type": "Document",
-              "DocumentIndex": 12,
-              "Title": "Employees.razor",
-              "DocumentMoniker": "F:\\Support_Ticket\\TechnoArtSupportTicket\\TechnoArtSupportTicketFrontEnd\\Components\\Pages\\Employees.razor",
-              "RelativeDocumentMoniker": "Components\\Pages\\Employees.razor",
-              "ToolTip": "F:\\Support_Ticket\\TechnoArtSupportTicket\\TechnoArtSupportTicketFrontEnd\\Components\\Pages\\Employees.razor",
-              "RelativeToolTip": "Components\\Pages\\Employees.razor",
-              "ViewState": "AgIAAEAIAAAAAAAAAAAiwKIIAAAAAAAAAAAAAA==",
-              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000759|",
-              "WhenOpened": "2026-11-28T12:53:45.57Z"
-            },
-            {
-              "$type": "Document",
-              "DocumentIndex": 14,
+              "DocumentIndex": 15,
               "Title": "attendance-geolocation.js",
               "DocumentMoniker": "F:\\Support_Ticket\\TechnoArtSupportTicket\\TechnoArtSupportTicketFrontEnd\\wwwroot\\js\\attendance-geolocation.js",
               "RelativeDocumentMoniker": "wwwroot\\js\\attendance-geolocation.js",
@@ -392,7 +404,7 @@
             },
             {
               "$type": "Document",
-              "DocumentIndex": 13,
+              "DocumentIndex": 14,
               "Title": "Branches.razor",
               "DocumentMoniker": "F:\\Support_Ticket\\TechnoArtSupportTicket\\TechnoArtSupportTicketFrontEnd\\Components\\Pages\\Attendance\\Branches.razor",
               "RelativeDocumentMoniker": "Components\\Pages\\Attendance\\Branches.razor",

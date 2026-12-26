@@ -296,6 +296,7 @@ app.MapPost("/api/auth/login", async (LoginRequest req, ProcessAccessAPI api) =>
             var username = root.TryGetProperty("username", out var up) ? up.GetString() ?? req.UserId : req.UserId;
             var userId = root.TryGetProperty("user_id", out var uid) ? uid.GetString() ?? "" : "";
             var tenantId = root.TryGetProperty("tenant_id", out var tid) ? tid.GetString() ?? "" : "";
+            var hubId = root.TryGetProperty("hubId", out var hid) ? hid.GetString() ?? "" : "";
             
             // Store mobile FCM Token if sent during login
             if (!string.IsNullOrEmpty(req.FcmToken) && !string.IsNullOrEmpty(userId))

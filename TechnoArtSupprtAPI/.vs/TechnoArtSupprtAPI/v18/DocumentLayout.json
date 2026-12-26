@@ -3,28 +3,48 @@
   "WorkspaceRootPath": "F:\\Support_Ticket\\TechnoArtSupportTicket\\TechnoArtSupprtAPI\\",
   "Documents": [
     {
-      "AbsoluteMoniker": "D:0:0:{5FC3EA90-14AC-4322-9375-23AF8C0AC59C}|TechnoArtSupprtAPI.csproj|f:\\support_ticket\\technoartsupportticket\\technoartsupprtapi\\appsettings.json||{90A6B3A7-C1A3-4009-A288-E2FF89E96FA0}",
-      "RelativeMoniker": "D:0:0:{5FC3EA90-14AC-4322-9375-23AF8C0AC59C}|TechnoArtSupprtAPI.csproj|solutionrelative:appsettings.json||{90A6B3A7-C1A3-4009-A288-E2FF89E96FA0}"
+      "AbsoluteMoniker": "D:0:0:{5FC3EA90-14AC-4322-9375-23AF8C0AC59C}|TechnoArtSupprtAPI.csproj|f:\\support_ticket\\technoartsupportticket\\technoartsupprtapi\\middleware\\performancemiddleware.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{5FC3EA90-14AC-4322-9375-23AF8C0AC59C}|TechnoArtSupprtAPI.csproj|solutionrelative:middleware\\performancemiddleware.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
     },
     {
-      "AbsoluteMoniker": "D:0:0:{5FC3EA90-14AC-4322-9375-23AF8C0AC59C}|TechnoArtSupprtAPI.csproj|f:\\support_ticket\\technoartsupportticket\\technoartsupprtapi\\program.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
-      "RelativeMoniker": "D:0:0:{5FC3EA90-14AC-4322-9375-23AF8C0AC59C}|TechnoArtSupprtAPI.csproj|solutionrelative:program.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
-    },
-    {
-      "AbsoluteMoniker": "D:0:0:{5FC3EA90-14AC-4322-9375-23AF8C0AC59C}|TechnoArtSupprtAPI.csproj|f:\\support_ticket\\technoartsupportticket\\technoartsupprtapi\\ticketfilescontroller.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
-      "RelativeMoniker": "D:0:0:{5FC3EA90-14AC-4322-9375-23AF8C0AC59C}|TechnoArtSupprtAPI.csproj|solutionrelative:ticketfilescontroller.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
-    },
-    {
-      "AbsoluteMoniker": "D:0:0:{5FC3EA90-14AC-4322-9375-23AF8C0AC59C}|TechnoArtSupprtAPI.csproj|f:\\support_ticket\\technoartsupportticket\\technoartsupprtapi\\dbinithelper.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
-      "RelativeMoniker": "D:0:0:{5FC3EA90-14AC-4322-9375-23AF8C0AC59C}|TechnoArtSupprtAPI.csproj|solutionrelative:dbinithelper.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+      "AbsoluteMoniker": "D:0:0:{5FC3EA90-14AC-4322-9375-23AF8C0AC59C}|TechnoArtSupprtAPI.csproj|f:\\support_ticket\\technoartsupportticket\\technoartsupprtapi\\workers\\notificationworker.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{5FC3EA90-14AC-4322-9375-23AF8C0AC59C}|TechnoArtSupprtAPI.csproj|solutionrelative:workers\\notificationworker.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
     },
     {
       "AbsoluteMoniker": "D:0:0:{5FC3EA90-14AC-4322-9375-23AF8C0AC59C}|TechnoArtSupprtAPI.csproj|f:\\support_ticket\\technoartsupportticket\\technoartsupprtapi\\apilibrary.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
       "RelativeMoniker": "D:0:0:{5FC3EA90-14AC-4322-9375-23AF8C0AC59C}|TechnoArtSupprtAPI.csproj|solutionrelative:apilibrary.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
     },
     {
+      "AbsoluteMoniker": "D:0:0:{5FC3EA90-14AC-4322-9375-23AF8C0AC59C}|TechnoArtSupprtAPI.csproj|f:\\support_ticket\\technoartsupportticket\\technoartsupprtapi\\dbinithelper.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{5FC3EA90-14AC-4322-9375-23AF8C0AC59C}|TechnoArtSupprtAPI.csproj|solutionrelative:dbinithelper.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{5FC3EA90-14AC-4322-9375-23AF8C0AC59C}|TechnoArtSupprtAPI.csproj|f:\\support_ticket\\technoartsupportticket\\technoartsupprtapi\\notificationservice.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{5FC3EA90-14AC-4322-9375-23AF8C0AC59C}|TechnoArtSupprtAPI.csproj|solutionrelative:notificationservice.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{5FC3EA90-14AC-4322-9375-23AF8C0AC59C}|TechnoArtSupprtAPI.csproj|f:\\support_ticket\\technoartsupportticket\\technoartsupprtapi\\qrloginmodule.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{5FC3EA90-14AC-4322-9375-23AF8C0AC59C}|TechnoArtSupprtAPI.csproj|solutionrelative:qrloginmodule.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{5FC3EA90-14AC-4322-9375-23AF8C0AC59C}|TechnoArtSupprtAPI.csproj|f:\\support_ticket\\technoartsupportticket\\technoartsupprtapi\\ticketfilescontroller.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{5FC3EA90-14AC-4322-9375-23AF8C0AC59C}|TechnoArtSupprtAPI.csproj|solutionrelative:ticketfilescontroller.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{5FC3EA90-14AC-4322-9375-23AF8C0AC59C}|TechnoArtSupprtAPI.csproj|f:\\support_ticket\\technoartsupportticket\\technoartsupprtapi\\program.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{5FC3EA90-14AC-4322-9375-23AF8C0AC59C}|TechnoArtSupprtAPI.csproj|solutionrelative:program.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+    },
+    {
       "AbsoluteMoniker": "D:0:0:{5FC3EA90-14AC-4322-9375-23AF8C0AC59C}|TechnoArtSupprtAPI.csproj|f:\\support_ticket\\technoartsupportticket\\technoartsupprtapi\\service-account.json||{90A6B3A7-C1A3-4009-A288-E2FF89E96FA0}",
       "RelativeMoniker": "D:0:0:{5FC3EA90-14AC-4322-9375-23AF8C0AC59C}|TechnoArtSupprtAPI.csproj|solutionrelative:service-account.json||{90A6B3A7-C1A3-4009-A288-E2FF89E96FA0}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{5FC3EA90-14AC-4322-9375-23AF8C0AC59C}|TechnoArtSupprtAPI.csproj|f:\\support_ticket\\technoartsupportticket\\technoartsupprtapi\\web.config||{FA3CD31E-987B-443A-9B81-186104E8DAC1}",
+      "RelativeMoniker": "D:0:0:{5FC3EA90-14AC-4322-9375-23AF8C0AC59C}|TechnoArtSupprtAPI.csproj|solutionrelative:web.config||{FA3CD31E-987B-443A-9B81-186104E8DAC1}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{5FC3EA90-14AC-4322-9375-23AF8C0AC59C}|TechnoArtSupprtAPI.csproj|f:\\support_ticket\\technoartsupportticket\\technoartsupprtapi\\appsettings.json||{90A6B3A7-C1A3-4009-A288-E2FF89E96FA0}",
+      "RelativeMoniker": "D:0:0:{5FC3EA90-14AC-4322-9375-23AF8C0AC59C}|TechnoArtSupprtAPI.csproj|solutionrelative:appsettings.json||{90A6B3A7-C1A3-4009-A288-E2FF89E96FA0}"
     }
   ],
   "DocumentGroupContainers": [
@@ -34,8 +54,34 @@
       "DocumentGroups": [
         {
           "DockedWidth": 200,
-          "SelectedChildIndex": 39,
+          "SelectedChildIndex": 40,
           "Children": [
+            {
+              "$type": "Document",
+              "DocumentIndex": 3,
+              "Title": "DbInitHelper.cs",
+              "DocumentMoniker": "F:\\Support_Ticket\\TechnoArtSupportTicket\\TechnoArtSupprtAPI\\DbInitHelper.cs",
+              "RelativeDocumentMoniker": "DbInitHelper.cs",
+              "ToolTip": "F:\\Support_Ticket\\TechnoArtSupportTicket\\TechnoArtSupprtAPI\\DbInitHelper.cs",
+              "RelativeToolTip": "DbInitHelper.cs",
+              "ViewState": "AgIAAAAAAAAAAAAAAAAAAHsGAAAUAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2026-12-23T13:02:00.045Z",
+              "EditorCaption": ""
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 4,
+              "Title": "NotificationService.cs",
+              "DocumentMoniker": "F:\\Support_Ticket\\TechnoArtSupportTicket\\TechnoArtSupprtAPI\\NotificationService.cs",
+              "RelativeDocumentMoniker": "NotificationService.cs",
+              "ToolTip": "F:\\Support_Ticket\\TechnoArtSupportTicket\\TechnoArtSupprtAPI\\NotificationService.cs",
+              "RelativeToolTip": "NotificationService.cs",
+              "ViewState": "AgIAAD8AAAAAAAAAAAAYwE4AAABAAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2026-12-23T13:01:49.436Z",
+              "EditorCaption": ""
+            },
             {
               "$type": "Bookmark",
               "Name": "ST:128:0:{116d2292-e37d-41cd-a077-ebacac4c8cc4}"
@@ -178,78 +224,119 @@
             },
             {
               "$type": "Document",
+              "DocumentIndex": 5,
+              "Title": "QrLoginModule.cs",
+              "DocumentMoniker": "F:\\Support_Ticket\\TechnoArtSupportTicket\\TechnoArtSupprtAPI\\QrLoginModule.cs",
+              "RelativeDocumentMoniker": "QrLoginModule.cs",
+              "ToolTip": "F:\\Support_Ticket\\TechnoArtSupportTicket\\TechnoArtSupprtAPI\\QrLoginModule.cs",
+              "RelativeToolTip": "QrLoginModule.cs",
+              "ViewState": "AgIAAGAAAAAAAAAAAAAAAHYAAAAAAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2026-12-22T07:43:51.03Z",
+              "EditorCaption": ""
+            },
+            {
+              "$type": "Document",
               "DocumentIndex": 1,
+              "Title": "NotificationWorker.cs",
+              "DocumentMoniker": "F:\\Support_Ticket\\TechnoArtSupportTicket\\TechnoArtSupprtAPI\\Workers\\NotificationWorker.cs",
+              "RelativeDocumentMoniker": "Workers\\NotificationWorker.cs",
+              "ToolTip": "F:\\Support_Ticket\\TechnoArtSupportTicket\\TechnoArtSupprtAPI\\Workers\\NotificationWorker.cs",
+              "RelativeToolTip": "Workers\\NotificationWorker.cs",
+              "ViewState": "AgIAADYAAAAAAAAAAAAYwE8AAAAAAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2026-12-22T07:43:02.368Z",
+              "EditorCaption": ""
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 2,
+              "Title": "APILibrary.cs",
+              "DocumentMoniker": "F:\\Support_Ticket\\TechnoArtSupportTicket\\TechnoArtSupprtAPI\\APILibrary.cs",
+              "RelativeDocumentMoniker": "APILibrary.cs",
+              "ToolTip": "F:\\Support_Ticket\\TechnoArtSupportTicket\\TechnoArtSupprtAPI\\APILibrary.cs",
+              "RelativeToolTip": "APILibrary.cs",
+              "ViewState": "AgIAAGABAAAAAAAAAAA8wHUBAAAAAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2026-09-16T21:37:17.716Z",
+              "EditorCaption": ""
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 0,
+              "Title": "PerformanceMiddleware.cs",
+              "DocumentMoniker": "F:\\Support_Ticket\\TechnoArtSupportTicket\\TechnoArtSupprtAPI\\Middleware\\PerformanceMiddleware.cs",
+              "RelativeDocumentMoniker": "Middleware\\PerformanceMiddleware.cs",
+              "ToolTip": "F:\\Support_Ticket\\TechnoArtSupportTicket\\TechnoArtSupprtAPI\\Middleware\\PerformanceMiddleware.cs",
+              "RelativeToolTip": "Middleware\\PerformanceMiddleware.cs",
+              "ViewState": "AgIAAAoAAAAAAAAAAAAzwC0AAAAvAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2026-12-22T07:42:53.358Z",
+              "EditorCaption": ""
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 6,
+              "Title": "TicketFilesController.cs",
+              "DocumentMoniker": "F:\\Support_Ticket\\TechnoArtSupportTicket\\TechnoArtSupprtAPI\\TicketFilesController.cs",
+              "RelativeDocumentMoniker": "TicketFilesController.cs",
+              "ToolTip": "F:\\Support_Ticket\\TechnoArtSupportTicket\\TechnoArtSupprtAPI\\TicketFilesController.cs",
+              "RelativeToolTip": "TicketFilesController.cs",
+              "ViewState": "AgIAABIBAAAAAAAAAAAAACgBAAABAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2026-12-22T08:05:50.026Z",
+              "EditorCaption": ""
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 8,
+              "Title": "service-account.json",
+              "DocumentMoniker": "F:\\Support_Ticket\\TechnoArtSupportTicket\\TechnoArtSupprtAPI\\service-account.json",
+              "RelativeDocumentMoniker": "service-account.json",
+              "ToolTip": "F:\\Support_Ticket\\TechnoArtSupportTicket\\TechnoArtSupprtAPI\\service-account.json",
+              "RelativeToolTip": "service-account.json",
+              "ViewState": "AgIAAAYAAAAAAAAAAAAAAAUAAABOAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.001642|",
+              "WhenOpened": "2026-10-17T18:10:52.765Z",
+              "EditorCaption": ""
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 7,
               "Title": "Program.cs",
               "DocumentMoniker": "F:\\Support_Ticket\\TechnoArtSupportTicket\\TechnoArtSupprtAPI\\Program.cs",
               "RelativeDocumentMoniker": "Program.cs",
               "ToolTip": "F:\\Support_Ticket\\TechnoArtSupportTicket\\TechnoArtSupprtAPI\\Program.cs",
               "RelativeToolTip": "Program.cs",
-              "ViewState": "AgIAAE4AAAAAAAAAAAAAAG8BAAAEAAAAAAAAAA==",
+              "ViewState": "AgIAALQBAAAAAAAAAAAAANEBAAAAAAAAAAAAAA==",
               "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
               "WhenOpened": "2026-12-10T12:55:48.44Z",
               "EditorCaption": ""
             },
             {
               "$type": "Document",
-              "DocumentIndex": 2,
-              "Title": "TicketFilesController.cs",
-              "DocumentMoniker": "F:\\Support_Ticket\\TechnoArtSupportTicket\\TechnoArtSupprtAPI\\TicketFilesController.cs",
-              "RelativeDocumentMoniker": "TicketFilesController.cs",
-              "ToolTip": "F:\\Support_Ticket\\TechnoArtSupportTicket\\TechnoArtSupprtAPI\\TicketFilesController.cs",
-              "RelativeToolTip": "TicketFilesController.cs",
-              "ViewState": "AgIAACUAAAAAAAAAAAAgwEUAAAAAAAAAAAAAAA==",
-              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
-              "WhenOpened": "2026-12-05T13:03:58.935Z",
+              "DocumentIndex": 9,
+              "Title": "web.config",
+              "DocumentMoniker": "F:\\Support_Ticket\\TechnoArtSupportTicket\\TechnoArtSupprtAPI\\web.config",
+              "RelativeDocumentMoniker": "web.config",
+              "ToolTip": "F:\\Support_Ticket\\TechnoArtSupportTicket\\TechnoArtSupprtAPI\\web.config",
+              "RelativeToolTip": "web.config",
+              "ViewState": "AgIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000601|",
+              "WhenOpened": "2026-12-22T07:43:30.079Z",
               "EditorCaption": ""
             },
             {
               "$type": "Document",
-              "DocumentIndex": 3,
-              "Title": "DbInitHelper.cs",
-              "DocumentMoniker": "F:\\Support_Ticket\\TechnoArtSupportTicket\\TechnoArtSupprtAPI\\DbInitHelper.cs",
-              "RelativeDocumentMoniker": "DbInitHelper.cs",
-              "ToolTip": "F:\\Support_Ticket\\TechnoArtSupportTicket\\TechnoArtSupprtAPI\\DbInitHelper.cs",
-              "RelativeToolTip": "DbInitHelper.cs",
-              "ViewState": "AgIAAAAAAAAAAAAAAAAAAA0AAABHAAAAAAAAAA==",
-              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
-              "WhenOpened": "2026-11-14T07:59:43.389Z"
-            },
-            {
-              "$type": "Document",
-              "DocumentIndex": 5,
-              "Title": "service-account.json",
-              "DocumentMoniker": "F:\\Support_Ticket\\TechnoArtSupportTicket\\TechnoArtSupprtAPI\\service-account.json",
-              "RelativeDocumentMoniker": "service-account.json",
-              "ToolTip": "F:\\Support_Ticket\\TechnoArtSupportTicket\\TechnoArtSupprtAPI\\service-account.json",
-              "RelativeToolTip": "service-account.json",
-              "ViewState": "AgIAAAAAAAAAAAAAAAAAAAUAAABOAAAAAAAAAA==",
-              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.001642|",
-              "WhenOpened": "2026-10-17T18:10:52.765Z"
-            },
-            {
-              "$type": "Document",
-              "DocumentIndex": 0,
+              "DocumentIndex": 10,
               "Title": "appsettings.json",
               "DocumentMoniker": "F:\\Support_Ticket\\TechnoArtSupportTicket\\TechnoArtSupprtAPI\\appsettings.json",
               "RelativeDocumentMoniker": "appsettings.json",
-              "ToolTip": "F:\\Support_Ticket\\TechnoArtSupportTicket\\TechnoArtSupprtAPI\\appsettings.json*",
-              "RelativeToolTip": "appsettings.json*",
-              "ViewState": "AgIAAAwAAAAAAAAAAAAAABMAAABZAAAAAAAAAA==",
+              "ToolTip": "F:\\Support_Ticket\\TechnoArtSupportTicket\\TechnoArtSupprtAPI\\appsettings.json",
+              "RelativeToolTip": "appsettings.json",
+              "ViewState": "AgIAAAwAAAAAAAAAAAAAAA4AAACGAAAAAAAAAA==",
               "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.001642|",
-              "WhenOpened": "2026-10-03T12:21:42.011Z",
-              "EditorCaption": ""
-            },
-            {
-              "$type": "Document",
-              "DocumentIndex": 4,
-              "Title": "APILibrary.cs",
-              "DocumentMoniker": "F:\\Support_Ticket\\TechnoArtSupportTicket\\TechnoArtSupprtAPI\\APILibrary.cs",
-              "RelativeDocumentMoniker": "APILibrary.cs",
-              "ToolTip": "F:\\Support_Ticket\\TechnoArtSupportTicket\\TechnoArtSupprtAPI\\APILibrary.cs",
-              "RelativeToolTip": "APILibrary.cs",
-              "ViewState": "AgIAAI4AAAAAAAAAAAAqwJ0AAAA9AAAAAAAAAA==",
-              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
-              "WhenOpened": "2026-09-16T21:37:17.716Z"
+              "WhenOpened": "2026-10-03T12:21:42.011Z"
             }
           ]
         }
