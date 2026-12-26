@@ -1,6 +1,7 @@
 @page "/attendance/terminal"
 @attribute [Authorize]
 @using Microsoft.AspNetCore.Components.Authorization
+@using System.Security.Claims
 @using TechnoArtSupportTicketFrontEnd.Services
 @using System.Text.Json
 @inject ApiService BackendApi
@@ -92,9 +93,13 @@
 
                         <!-- WFH Checkbox -->
                         <div class="form-check form-switch pt-2 border-top">
-                            <input class="form-check-input" type="checkbox" id="wfhSwitch" @bind="isWfh">
+                            <input class="form-check-input" type="checkbox" id="wfhSwitch" @bind="isWfh" disabled="@(!isWfhAllowed)">
                             <label class="form-check-label small fw-semibold" for="wfhSwitch">
                                 <i class="bi bi-laptop me-1"></i> Work From Home (WFH) Punch Request
+                                @if (!isWfhAllowed)
+                                {
+                                    <span class="badge bg-secondary ms-1">Disabled by HR</span>
+                                }
                             </label>
                         </div>
                     </div>
@@ -287,12 +292,14 @@
     private double userLat = 0;
     private double userLong = 0;
 
-    // Hub defaults (can be loaded from DB)
+    // Assigned Hub (loaded dynamically from DB user profile & branches)
+    private string branchId = "";
     private string branchName = "TechnoArt Headquarters";
-    private double branchLat = 23.7925; // Default Dhaka Lat
-    private double branchLong = 90.4078; // Default Dhaka Long
-    private double branchRadius = 250; // Meters
+    private double branchLat = 23.7925; // Fallback Dhaka Lat
+    private double branchLong = 90.4078; // Fallback Dhaka Long
+    private double branchRadius = 250; // Fallback Meters
     private string shiftTiming = "09:30 AM - 06:30 PM";
+    private bool isWfhAllowed = true;
 
     private string? statusMessage;
     private bool isSuccess = true;
@@ -333,13 +340,101 @@
             InvokeAsync(StateHasChanged);
         }, null, 1000, 1000);
 
+        await LoadUserAssignedBranch();
         await LoadAttendanceStatus();
+    }
+
+    private async Task LoadUserAssignedBranch()
+    {
+        try
+        {
+            var authState = await AuthStateProvider.GetAuthenticationStateAsync();
+            var user = authState.User;
+            if (user.Identity?.IsAuthenticated != true) return;
+
+            var username = user.FindFirst(ClaimTypes.Name)?.Value ?? user.Identity?.Name ?? "";
+            var userId = user.FindFirst(ClaimTypes.NameIdentifier)?.Value ?? user.FindFirst("nameid")?.Value ?? "";
+
+            // 1. Load user profile to find assigned branch_id / branch_name
+            var profReq = new APIDataAccParms
+            {
+                ProcName = "sp_ticket_operations",
+                ProcID = "GET_USER_PROFILE",
+                parm01 = username,
+                parm04 = userId
+            };
+            var profRes = await BackendApi.FetchDataAsync(profReq);
+            if (profRes.HasValue)
+            {
+                JsonElement? profObj = null;
+                PermissionHelper.ExtractObjects(profRes.Value, el => { profObj ??= el; });
+                if (profObj.HasValue)
+                {
+                    var bid = PermissionHelper.GetString(profObj.Value, "branch_id", "BranchId", "office_branch_id", "hub_id");
+                    var bnm = PermissionHelper.GetString(profObj.Value, "branch_name", "BranchName", "office_branch_name", "hub_name");
+                    var st = PermissionHelper.GetString(profObj.Value, "shift_timing", "ShiftTiming");
+                    if (!string.IsNullOrEmpty(bid)) branchId = bid;
+                    if (!string.IsNullOrEmpty(bnm)) branchName = bnm;
+                    if (!string.IsNullOrEmpty(st)) shiftTiming = st;
+                    isWfhAllowed = PermissionHelper.GetBool(profObj.Value, true, "is_wfh_allowed", "IsWfhAllowed");
+                    if (!isWfhAllowed) isWfh = false;
+
+                    var dLat = PermissionHelper.GetDouble(profObj.Value, 0, "branch_latitude", "latitude", "Latitude");
+                    var dLon = PermissionHelper.GetDouble(profObj.Value, 0, "branch_longitude", "longitude", "Longitude");
+                    var dRad = PermissionHelper.GetDouble(profObj.Value, 0, "branch_radius", "radius", "radius_meters");
+                    if (Math.Abs(dLat) > 0.0001 && Math.Abs(dLon) > 0.0001)
+                    {
+                        branchLat = dLat;
+                        branchLong = dLon;
+                        if (dRad > 0) branchRadius = dRad;
+                    }
+                }
+            }
+
+            // 2. Match against GET_BRANCHES for authoritative coordinates & radius
+            var brReq = new APIDataAccParms { ProcName = "sp_ticket_operations", ProcID = "GET_BRANCHES" };
+            var brRes = await BackendApi.FetchDataAsync(brReq);
+            if (brRes.HasValue)
+            {
+                JsonElement? matched = null;
+                PermissionHelper.ExtractObjects(brRes.Value, el =>
+                {
+                    var id = PermissionHelper.GetString(el, "id", "branch_id", "BranchId");
+                    var nm = PermissionHelper.GetString(el, "name", "branch_name", "BranchName");
+                    if (!string.IsNullOrEmpty(branchId) && string.Equals(id, branchId, StringComparison.OrdinalIgnoreCase))
+                        matched = el;
+                    else if (matched == null && !string.IsNullOrEmpty(branchName) && string.Equals(nm, branchName, StringComparison.OrdinalIgnoreCase))
+                        matched = el;
+                });
+
+                if (matched.HasValue)
+                {
+                    var id = PermissionHelper.GetString(matched.Value, "id", "branch_id", "BranchId");
+                    var nm = PermissionHelper.GetString(matched.Value, "name", "branch_name", "BranchName");
+                    var lat = PermissionHelper.GetDouble(matched.Value, 0, "latitude", "Latitude");
+                    var lon = PermissionHelper.GetDouble(matched.Value, 0, "longitude", "Longitude");
+                    var rad = PermissionHelper.GetDouble(matched.Value, 150, "radius", "radius_meters", "geofence_radius", "Radius");
+
+                    if (!string.IsNullOrEmpty(id)) branchId = id;
+                    if (!string.IsNullOrEmpty(nm)) branchName = nm;
+                    if (Math.Abs(lat) > 0.0001 && Math.Abs(lon) > 0.0001)
+                    {
+                        branchLat = lat;
+                        branchLong = lon;
+                        branchRadius = rad > 0 ? rad : 150;
+                    }
+                }
+            }
+        }
+        catch { }
     }
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
         if (firstRender)
         {
+            await LoadUserAssignedBranch();
+            await LoadAttendanceStatus();
             await RefreshLocation();
         }
     }
@@ -504,7 +599,8 @@
                 parm02 = DateTime.UtcNow.ToString("o"),
                 parm03 = userLat.ToString(System.Globalization.CultureInfo.InvariantCulture),
                 parm04 = userLong.ToString(System.Globalization.CultureInfo.InvariantCulture),
-                parm05 = isWfh ? "1" : "0"
+                parm05 = isWfh ? "1" : "0",
+                parm06 = branchId
             };
 
             var res = await BackendApi.FetchDataAsync(req);
@@ -540,7 +636,9 @@
                 parm01 = username,
                 parm02 = DateTime.UtcNow.ToString("o"),
                 parm03 = userLat.ToString(System.Globalization.CultureInfo.InvariantCulture),
-                parm04 = userLong.ToString(System.Globalization.CultureInfo.InvariantCulture)
+                parm04 = userLong.ToString(System.Globalization.CultureInfo.InvariantCulture),
+                parm05 = isWfh ? "1" : "0",
+                parm06 = branchId
             };
 
             var res = await BackendApi.FetchDataAsync(req);

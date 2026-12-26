@@ -292,7 +292,7 @@
                         }
                         else
                         {
-                            <div class="text-muted small">No projects registered for the selected company/companies yet.</div>
+                            <div class="text-muted small">No projects registered for the selected company/companies yet. <span class="text-secondary">(@projectList.Count total project(s) loaded)</span></div>
                         }
                     </div>
 
@@ -1051,6 +1051,7 @@
     private string tenantDropdownValue = "";
     private Dictionary<string, string> moduleToProjectMap = new(StringComparer.OrdinalIgnoreCase);
     private Dictionary<string, string> moduleToProjectNameMap = new(StringComparer.OrdinalIgnoreCase);
+    private Dictionary<string, HashSet<string>> projectTenantLinkMap = new(StringComparer.OrdinalIgnoreCase);
 
     // Shift & Attendance properties
     private TimeOnly? newShiftInTime = new TimeOnly(9, 30);
@@ -1160,28 +1161,115 @@
     {
         get
         {
-            var activeTenants = new HashSet<string>(ActiveFormTenantIds, StringComparer.OrdinalIgnoreCase);
+            var activeTenants = ActiveFormTenantIds;
             if (activeTenants.Count == 0)
                 return Enumerable.Empty<JsonElement>();
 
-            var activeTenantNames = new HashSet<string>(
-                activeTenants.Select(GetTenantDisplayName).Where(n => !string.IsNullOrWhiteSpace(n)),
-                StringComparer.OrdinalIgnoreCase);
-
-            return projectList.Where(p =>
-            {
-                var tid = GetPropString(p, "tenant_id", "TenantId");
-                if (!string.IsNullOrEmpty(tid))
-                    return activeTenants.Contains(tid);
-
-                var tnm = GetPropString(p, "tenant_name", "TenantName");
-                if (!string.IsNullOrEmpty(tnm))
-                    return activeTenantNames.Contains(tnm);
-
-                return false;
-            });
+            return projectList.Where(p => activeTenants.Any(selTid => ProjectMatchesTenant(p, selTid)));
         }
     }
+
+    private bool ProjectMatchesTenant(JsonElement proj, string selectedTenantId)
+    {
+        if (string.IsNullOrWhiteSpace(selectedTenantId)) return false;
+
+        var pid = GetPropString(proj, "project_id", "id", "ProjectId");
+        if (!string.IsNullOrEmpty(pid) &&
+            projectTenantLinkMap.TryGetValue(pid, out var linkedTenants) &&
+            linkedTenants.Contains(selectedTenantId))
+        {
+            return true;
+        }
+
+        // Gather all identifiers (tenant_id, id, code, comcod) and names for the selected tenant
+        var tenantIdTokens = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { selectedTenantId.Trim() };
+        var tenantNameTokens = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+        var matchedTenant = tenantList.FirstOrDefault(t =>
+            string.Equals(GetPropString(t, "tenant_id", "id"), selectedTenantId, StringComparison.OrdinalIgnoreCase) ||
+            string.Equals(GetPropString(t, "code", "tenant_code", "comcod"), selectedTenantId, StringComparison.OrdinalIgnoreCase));
+
+        if (matchedTenant.ValueKind == JsonValueKind.Object)
+        {
+            foreach (var tok in new[]
+            {
+                GetPropString(matchedTenant, "tenant_id"),
+                GetPropString(matchedTenant, "id"),
+                GetPropString(matchedTenant, "code"),
+                GetPropString(matchedTenant, "tenant_code"),
+                GetPropString(matchedTenant, "comcod"),
+                GetPropString(matchedTenant, "com_cod")
+            })
+            {
+                if (!string.IsNullOrWhiteSpace(tok)) tenantIdTokens.Add(tok.Trim());
+            }
+
+            foreach (var nm in new[]
+            {
+                GetPropString(matchedTenant, "name"),
+                GetPropString(matchedTenant, "tenant_name"),
+                GetPropString(matchedTenant, "company_name")
+            })
+            {
+                if (!string.IsNullOrWhiteSpace(nm)) tenantNameTokens.Add(nm.Trim());
+            }
+        }
+
+        // Gather all tenant IDs/codes on the project row
+        var projTenantIds = new[]
+        {
+            GetPropString(proj, "tenant_id"),
+            GetPropString(proj, "TenantId"),
+            GetPropString(proj, "comcod"),
+            GetPropString(proj, "ComCod"),
+            GetPropString(proj, "com_cod"),
+            GetPropString(proj, "company_id"),
+            GetPropString(proj, "client_id"),
+            GetPropString(proj, "tenant_code"),
+            GetPropString(proj, "TenantCode")
+        }.Where(s => !string.IsNullOrWhiteSpace(s)).Select(s => s.Trim()).ToList();
+
+        foreach (var ptid in projTenantIds)
+        {
+            if (tenantIdTokens.Contains(ptid)) return true;
+        }
+
+        // Also match by tenant/company name (even if tenant_id format differed between GET_TENANTS & GET_PROJECTS)
+        var projTenantNames = new[]
+        {
+            GetPropString(proj, "tenant_name"),
+            GetPropString(proj, "TenantName"),
+            GetPropString(proj, "company_name"),
+            GetPropString(proj, "CompanyName"),
+            GetPropString(proj, "client_name"),
+            GetPropString(proj, "ClientName")
+        }.Where(s => !string.IsNullOrWhiteSpace(s)).Select(s => s.Trim()).ToList();
+
+        foreach (var ptnm in projTenantNames)
+        {
+            if (tenantNameTokens.Contains(ptnm)) return true;
+        }
+
+        // Handle internal/default projects that have no tenant_id or have default internal ID/name
+        bool isProjInternal = (projTenantIds.Count == 0 && projTenantNames.Count == 0)
+            || projTenantIds.Any(x => x == "000000000001" || x.Equals("T00000000001", StringComparison.OrdinalIgnoreCase) || x == "00000000-0000-0000-0000-000000000000" || x == "0000")
+            || projTenantNames.Any(n => n.Equals("Internal", StringComparison.OrdinalIgnoreCase));
+
+        if (isProjInternal)
+        {
+            bool isSelectedInternal = tenantIdTokens.Any(x => x == "000000000001" || x.Equals("T00000000001", StringComparison.OrdinalIgnoreCase) || x == "00000000-0000-0000-0000-000000000000" || x == "0000")
+                || tenantNameTokens.Any(n => n.Contains("TechnoArt", StringComparison.OrdinalIgnoreCase) || n.Contains("Internal", StringComparison.OrdinalIgnoreCase));
+            if (isSelectedInternal) return true;
+        }
+
+        return false;
+    }
+
+
+
+
+
+
 
     private IEnumerable<JsonElement> TableFilterProjects
     {
@@ -1426,37 +1514,14 @@
     // -------------------------------------------------------------
     private static void ExtractItems(JsonElement element, Action<JsonElement> onObject)
     {
-        if (element.ValueKind == JsonValueKind.Array)
-        {
-            foreach (var item in element.EnumerateArray())
-            {
-                ExtractItems(item, onObject);
-            }
-        }
-        else if (element.ValueKind == JsonValueKind.Object)
-        {
-            if (element.TryGetProperty("Table", out var tbl) && tbl.ValueKind == JsonValueKind.Array)
-            {
-                foreach (var item in tbl.EnumerateArray()) ExtractItems(item, onObject);
-            }
-            else if (element.TryGetProperty("Table1", out var tbl1) && tbl1.ValueKind == JsonValueKind.Array)
-            {
-                foreach (var item in tbl1.EnumerateArray()) ExtractItems(item, onObject);
-            }
-            else if (element.TryGetProperty("data", out var dt) && dt.ValueKind == JsonValueKind.Array)
-            {
-                foreach (var item in dt.EnumerateArray()) ExtractItems(item, onObject);
-            }
-            else if (element.TryGetProperty("error", out var er) && !string.IsNullOrEmpty(er.GetString()))
-            {
-                // Ignore error payload
-            }
-            else
-            {
-                onObject(element);
-            }
-        }
+        PermissionHelper.ExtractObjects(element, onObject);
     }
+
+
+
+
+
+
 
     private async Task LoadBranches()
     {
@@ -1562,44 +1627,114 @@
         {
             MergeProjectsFromResponse(result.Value);
         }
+
+        // Fallback 1: Global SuperAdmin query without userId restriction
+        if (projectList.Count == 0 && IsInternalUser)
+        {
+            var fb1 = new APIDataAccParms
+            {
+                ProcName = "sp_ticket_operations",
+                ProcID = "GET_PROJECTS",
+                ComCod = "",
+                parm04 = "",
+                parm05 = "SuperAdmin"
+            };
+            var res1 = await BackendApi.FetchDataAsync(fb1);
+            if (res1.HasValue) MergeProjectsFromResponse(res1.Value);
+        }
+
+        // Fallback 2: Unrestricted GET_PROJECTS call
+        if (projectList.Count == 0 && IsInternalUser)
+        {
+            var fb2 = new APIDataAccParms
+            {
+                ProcName = "sp_ticket_operations",
+                ProcID = "GET_PROJECTS",
+                ComCod = "",
+                parm04 = "",
+                parm05 = ""
+            };
+            var res2 = await BackendApi.FetchDataAsync(fb2);
+            if (res2.HasValue) MergeProjectsFromResponse(res2.Value);
+        }
     }
 
     private async Task EnsureProjectsForTenantAsync(string tenantId)
     {
         if (string.IsNullOrWhiteSpace(tenantId)) return;
-        bool alreadyHasForTenant = projectList.Any(p =>
-            string.Equals(GetPropString(p, "tenant_id", "TenantId"), tenantId, StringComparison.OrdinalIgnoreCase));
-        if (alreadyHasForTenant) return;
 
-        try
+        if (projectList.Count == 0)
         {
-            var payload = new APIDataAccParms
-            {
-                ProcID = "GET_PROJECTS",
-                ComCod = tenantId,
-                parm04 = CurrentUserId,
-                parm05 = !string.IsNullOrEmpty(CurrentUserRole) ? CurrentUserRole : "SuperAdmin"
-            };
-            var result = await BackendApi.FetchDataAsync(payload);
-            if (result.HasValue)
-            {
-                MergeProjectsFromResponse(result.Value);
-            }
+            await LoadProjects();
         }
-        catch { }
+
+        if (projectList.Any(p => ProjectMatchesTenant(p, tenantId))) return;
+
+        // Try scoped query by tenantId (and tenant code if different)
+        var lookupKeys = new List<string> { tenantId };
+        var matchedTenant = tenantList.FirstOrDefault(t => string.Equals(GetPropString(t, "tenant_id", "id"), tenantId, StringComparison.OrdinalIgnoreCase));
+        var tCode = GetPropString(matchedTenant, "code", "tenant_code", "comcod");
+        if (!string.IsNullOrEmpty(tCode) && !lookupKeys.Contains(tCode, StringComparer.OrdinalIgnoreCase))
+            lookupKeys.Add(tCode);
+
+        foreach (var key in lookupKeys)
+        {
+            try
+            {
+                var payload = new APIDataAccParms
+                {
+                    ProcName = "sp_ticket_operations",
+                    ProcID = "GET_PROJECTS",
+                    ComCod = key,
+                    parm01 = key,
+                    parm04 = CurrentUserId,
+                    parm05 = "ClientAdmin"
+                };
+                var result = await BackendApi.FetchDataAsync(payload);
+                if (result.HasValue)
+                {
+                    MergeProjectsFromResponse(result.Value, linkedTenantId: tenantId);
+                    if (projectList.Any(p => ProjectMatchesTenant(p, tenantId))) break;
+                }
+            }
+            catch { }
+        }
+
+
+
     }
 
-    private void MergeProjectsFromResponse(JsonElement response)
+    private void MergeProjectsFromResponse(JsonElement response, string? linkedTenantId = null)
     {
         ExtractItems(response, el =>
         {
-            var pid = GetPropString(el, "project_id", "id");
-            if (!string.IsNullOrEmpty(pid) && !projectList.Any(p => string.Equals(GetPropString(p, "project_id", "id"), pid, StringComparison.OrdinalIgnoreCase)))
+            var pid = GetPropString(el, "project_id", "id", "ProjectId");
+            var pCode = GetPropString(el, "code", "Code");
+            var pName = GetPropString(el, "name", "project_name", "Name");
+            if (string.IsNullOrEmpty(pid) && string.IsNullOrEmpty(pCode) && string.IsNullOrEmpty(pName)) return;
+
+            var effectiveKey = !string.IsNullOrEmpty(pid) ? pid : pCode;
+            if (!string.IsNullOrEmpty(linkedTenantId) && !string.IsNullOrEmpty(effectiveKey))
+            {
+                if (!projectTenantLinkMap.TryGetValue(effectiveKey, out var set))
+                {
+                    set = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                    projectTenantLinkMap[effectiveKey] = set;
+                }
+                set.Add(linkedTenantId);
+            }
+
+            if (!projectList.Any(p =>
+                (!string.IsNullOrEmpty(pid) && string.Equals(GetPropString(p, "project_id", "id", "ProjectId"), pid, StringComparison.OrdinalIgnoreCase)) ||
+                (string.IsNullOrEmpty(pid) && !string.IsNullOrEmpty(pCode) && string.Equals(GetPropString(p, "code", "Code"), pCode, StringComparison.OrdinalIgnoreCase))))
             {
                 projectList.Add(el);
             }
         });
     }
+
+
+
 
     private async Task LoadUsers()
     {
@@ -1897,12 +2032,15 @@
         StateHasChanged();
     }
 
-    private void ToggleAddMode()
+    private async Task ToggleAddMode()
     {
         isAddMode = !isAddMode;
         userErrorMessage = "";
         if (isAddMode)
         {
+            if (tenantList.Count == 0) { try { await LoadTenants(); } catch { } }
+            if (projectList.Count == 0) { try { await LoadProjects(); } catch { } }
+            if (branchList.Count == 0) { try { await LoadBranches(); } catch { } }
             editUserId = null;
             newFullName = "";
             newUsername = "";

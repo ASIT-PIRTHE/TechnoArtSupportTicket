@@ -26,7 +26,7 @@ namespace TechnoArtSupportTicketFrontEnd.Controllers
         }
 
         // ====================================================================
-        // HELPER: Extract Bearer Token & User Claims
+        // HELPER: Extract Bearer Token, User Claims & Branch / Geofence Context
         // ====================================================================
         private string? GetBearerToken()
         {
@@ -65,6 +65,333 @@ namespace TechnoArtSupportTicketFrontEnd.Controllers
                     Math.Sin(dLon / 2) * Math.Sin(dLon / 2);
             var c = 2 * Math.Atan2(Math.Sqrt(a), Math.Sqrt(1 - a));
             return R * c;
+        }
+
+        private sealed class BranchInfo
+        {
+            public string Id { get; set; } = "";
+            public string Name { get; set; } = "";
+            public string Address { get; set; } = "";
+            public double Latitude { get; set; }
+            public double Longitude { get; set; }
+            public int Radius { get; set; } = 150;
+            public bool IsActive { get; set; } = true;
+            public bool HasValidCoordinates => Math.Abs(Latitude) > 0.0001 && Math.Abs(Longitude) > 0.0001;
+        }
+
+        private sealed class UserBranchContext
+        {
+            public string FullName { get; set; } = "";
+            public string BranchId { get; set; } = "";
+            public string BranchName { get; set; } = "";
+            public string ShiftTiming { get; set; } = "";
+            public bool? IsWfhAllowed { get; set; }
+            public BranchInfo? AssignedBranch { get; set; }
+            public List<BranchInfo> AllBranches { get; set; } = new();
+            public JsonElement? RawProfile { get; set; }
+        }
+
+        private async Task<List<BranchInfo>> LoadBranchesAsync(string? token)
+        {
+            var list = new List<BranchInfo>();
+
+            void ParseBranches(JsonElement? res)
+            {
+                if (!res.HasValue) return;
+                PermissionHelper.ExtractObjects(res.Value, el =>
+                {
+                    var id = PermissionHelper.GetString(el, "id", "branch_id", "BranchId");
+                    var name = PermissionHelper.GetString(el, "name", "branch_name", "BranchName");
+                    if (string.IsNullOrEmpty(id) && string.IsNullOrEmpty(name)) return;
+                    if (list.Any(b => !string.IsNullOrEmpty(id) && string.Equals(b.Id, id, StringComparison.OrdinalIgnoreCase))) return;
+
+                    list.Add(new BranchInfo
+                    {
+                        Id = id,
+                        Name = name,
+                        Address = PermissionHelper.GetString(el, "address", "Address"),
+                        Latitude = PermissionHelper.GetDouble(el, 0, "latitude", "Latitude", "lat", "branch_latitude"),
+                        Longitude = PermissionHelper.GetDouble(el, 0, "longitude", "Longitude", "lng", "lon", "branch_longitude"),
+                        Radius = PermissionHelper.GetInt(el, 150, "radius", "radius_meters", "geofence_radius", "Radius", "RadiusMeters"),
+                        IsActive = PermissionHelper.GetBool(el, true, "is_active", "IsActive", "active")
+                    });
+                });
+            }
+
+            try
+            {
+                var req = new APIDataAccParms { ProcName = "sp_ticket_operations", ProcID = "GET_BRANCHES" };
+                var res = await _apiService.FetchDataAsync(req, token);
+                ParseBranches(res);
+            }
+            catch { }
+
+            if (list.Count == 0)
+            {
+                try
+                {
+                    var fbReq = new APIDataAccParms { ProcName = "sp_attendance_operations", ProcID = "GET_BRANCHES" };
+                    var fbRes = await _apiService.FetchDataAsync(fbReq, token);
+                    ParseBranches(fbRes);
+                }
+                catch { }
+            }
+
+            return list;
+        }
+
+        private async Task<UserBranchContext> ResolveUserBranchContextAsync(
+            string? token,
+            string userId,
+            string username,
+            string tenantId,
+            JsonElement? loginResult = null)
+        {
+            var ctx = new UserBranchContext();
+
+            // 1. Check JWT claims first (in case api/auth/login embeds branch claims)
+            if (!string.IsNullOrWhiteSpace(token))
+            {
+                try
+                {
+                    var claims = CustomAuthStateProvider.ParseClaimsFromJwt(token);
+                    ctx.BranchId = claims.FirstOrDefault(c =>
+                        c.Type.Equals("branch_id", StringComparison.OrdinalIgnoreCase) ||
+                        c.Type.Equals("branchId", StringComparison.OrdinalIgnoreCase) ||
+                        c.Type.Equals("office_branch_id", StringComparison.OrdinalIgnoreCase))?.Value ?? "";
+                    ctx.BranchName = claims.FirstOrDefault(c =>
+                        c.Type.Equals("branch_name", StringComparison.OrdinalIgnoreCase) ||
+                        c.Type.Equals("branchName", StringComparison.OrdinalIgnoreCase))?.Value ?? "";
+                    ctx.FullName = claims.FirstOrDefault(c =>
+                        c.Type.Equals("full_name", StringComparison.OrdinalIgnoreCase) ||
+                        c.Type.Equals("FullName", StringComparison.OrdinalIgnoreCase))?.Value ?? "";
+                }
+                catch { }
+            }
+
+            // 2. Check raw api/auth/login response body (in case DB login returned branch fields alongside token)
+            if (loginResult.HasValue && loginResult.Value.ValueKind == JsonValueKind.Object)
+            {
+                var lr = loginResult.Value;
+                JsonElement source = lr;
+                if (PermissionHelper.TryGetPropertyCI(lr, "user", out var uObj) && uObj.ValueKind == JsonValueKind.Object)
+                    source = uObj;
+
+                if (string.IsNullOrEmpty(ctx.BranchId))
+                    ctx.BranchId = PermissionHelper.GetString(source, "branch_id", "branchId", "BranchId", "office_branch_id", "hub_id");
+                if (string.IsNullOrEmpty(ctx.BranchId))
+                    ctx.BranchId = PermissionHelper.GetString(lr, "branch_id", "branchId", "BranchId", "office_branch_id", "hub_id");
+                if (string.IsNullOrEmpty(ctx.BranchName))
+                    ctx.BranchName = PermissionHelper.GetString(source, "branch_name", "branchName", "BranchName", "office_branch_name", "hub_name");
+                if (string.IsNullOrEmpty(ctx.BranchName))
+                    ctx.BranchName = PermissionHelper.GetString(lr, "branch_name", "branchName", "BranchName", "office_branch_name", "hub_name");
+                if (string.IsNullOrEmpty(ctx.FullName))
+                    ctx.FullName = PermissionHelper.GetString(source, "full_name", "fullName", "name", "FullName");
+            }
+
+            // 3. Query DB GET_USER_PROFILE (same SP used by Profile.razor)
+            try
+            {
+                var profileReq = new APIDataAccParms
+                {
+                    ProcName = "sp_ticket_operations",
+                    ProcID = "GET_USER_PROFILE",
+                    ComCod = tenantId,
+                    parm01 = !string.IsNullOrEmpty(username) ? username : userId,
+                    parm04 = !string.IsNullOrEmpty(userId) ? userId : username
+                };
+                var profileRes = await _apiService.FetchDataAsync(profileReq, token);
+                if (profileRes.HasValue)
+                {
+                    JsonElement? profileObj = null;
+                    PermissionHelper.ExtractObjects(profileRes.Value, el => { profileObj ??= el; });
+                    if (profileObj.HasValue)
+                    {
+                        ctx.RawProfile = profileObj.Value;
+                        var bId = PermissionHelper.GetString(profileObj.Value, "branch_id", "branchId", "BranchId", "office_branch_id", "hub_id");
+                        var bNm = PermissionHelper.GetString(profileObj.Value, "branch_name", "branchName", "BranchName", "office_branch_name", "hub_name");
+                        if (!string.IsNullOrEmpty(bId)) ctx.BranchId = bId;
+                        if (!string.IsNullOrEmpty(bNm)) ctx.BranchName = bNm;
+                        if (string.IsNullOrEmpty(ctx.FullName))
+                            ctx.FullName = PermissionHelper.GetString(profileObj.Value, "full_name", "name", "FullName");
+                        ctx.ShiftTiming = PermissionHelper.GetString(profileObj.Value, "shift_timing", "ShiftTiming");
+                        if (PermissionHelper.TryGetPropertyCI(profileObj.Value, "is_wfh_allowed", out _) ||
+                            PermissionHelper.TryGetPropertyCI(profileObj.Value, "IsWfhAllowed", out _))
+                        {
+                            ctx.IsWfhAllowed = PermissionHelper.GetBool(profileObj.Value, true, "is_wfh_allowed", "IsWfhAllowed");
+                        }
+
+                        var directLat = PermissionHelper.GetDouble(profileObj.Value, 0, "branch_latitude", "latitude", "Latitude");
+                        var directLon = PermissionHelper.GetDouble(profileObj.Value, 0, "branch_longitude", "longitude", "Longitude");
+                        var directRad = PermissionHelper.GetInt(profileObj.Value, 150, "branch_radius", "radius", "radius_meters", "geofence_radius");
+                        if (Math.Abs(directLat) > 0.0001 && Math.Abs(directLon) > 0.0001)
+                        {
+                            ctx.AssignedBranch = new BranchInfo
+                            {
+                                Id = ctx.BranchId,
+                                Name = ctx.BranchName,
+                                Address = PermissionHelper.GetString(profileObj.Value, "branch_address", "address"),
+                                Latitude = directLat,
+                                Longitude = directLon,
+                                Radius = directRad,
+                                IsActive = true
+                            };
+                        }
+                    }
+                }
+            }
+            catch { }
+
+            // 4. Fallback to GET_USERS if branch_id & branch_name are still empty
+            if (string.IsNullOrEmpty(ctx.BranchId) && string.IsNullOrEmpty(ctx.BranchName))
+            {
+                try
+                {
+                    var uReq = new APIDataAccParms
+                    {
+                        ProcName = "sp_ticket_operations",
+                        ProcID = "GET_USERS",
+                        ComCod = "",
+                        parm04 = !string.IsNullOrEmpty(userId) ? userId : username,
+                        parm05 = "SuperAdmin"
+                    };
+                    var uRes = await _apiService.FetchDataAsync(uReq, token);
+                    if (uRes.HasValue)
+                    {
+                        PermissionHelper.ExtractObjects(uRes.Value, el =>
+                        {
+                            var uid = PermissionHelper.GetString(el, "user_id", "id", "UserId");
+                            var unm = PermissionHelper.GetString(el, "username", "userName", "email");
+                            bool matches = (!string.IsNullOrEmpty(userId) && string.Equals(uid, userId, StringComparison.OrdinalIgnoreCase))
+                                        || (!string.IsNullOrEmpty(username) && string.Equals(unm, username, StringComparison.OrdinalIgnoreCase));
+                            if (matches)
+                            {
+                                ctx.RawProfile ??= el;
+                                var bId = PermissionHelper.GetString(el, "branch_id", "branchId", "BranchId", "office_branch_id", "hub_id");
+                                var bNm = PermissionHelper.GetString(el, "branch_name", "branchName", "BranchName", "office_branch_name", "hub_name");
+                                if (!string.IsNullOrEmpty(bId)) ctx.BranchId = bId;
+                                if (!string.IsNullOrEmpty(bNm)) ctx.BranchName = bNm;
+                                if (string.IsNullOrEmpty(ctx.FullName))
+                                    ctx.FullName = PermissionHelper.GetString(el, "full_name", "name", "FullName");
+                                if (string.IsNullOrEmpty(ctx.ShiftTiming))
+                                    ctx.ShiftTiming = PermissionHelper.GetString(el, "shift_timing", "ShiftTiming");
+                                if (!ctx.IsWfhAllowed.HasValue &&
+                                    (PermissionHelper.TryGetPropertyCI(el, "is_wfh_allowed", out _) || PermissionHelper.TryGetPropertyCI(el, "IsWfhAllowed", out _)))
+                                {
+                                    ctx.IsWfhAllowed = PermissionHelper.GetBool(el, true, "is_wfh_allowed", "IsWfhAllowed");
+                                }
+                            }
+                        });
+                    }
+                }
+                catch { }
+            }
+
+            // 5. Load branches and match user's assigned branch by ID or Name
+            ctx.AllBranches = await LoadBranchesAsync(token);
+            BranchInfo? matched = null;
+            if (!string.IsNullOrEmpty(ctx.BranchId))
+            {
+                matched = ctx.AllBranches.FirstOrDefault(b => string.Equals(b.Id, ctx.BranchId, StringComparison.OrdinalIgnoreCase));
+            }
+            if (matched == null && !string.IsNullOrEmpty(ctx.BranchName))
+            {
+                matched = ctx.AllBranches.FirstOrDefault(b => string.Equals(b.Name, ctx.BranchName, StringComparison.OrdinalIgnoreCase));
+            }
+
+            if (matched != null)
+            {
+                ctx.AssignedBranch = matched;
+                ctx.BranchId = matched.Id;
+                ctx.BranchName = matched.Name;
+            }
+
+            return ctx;
+        }
+
+        private static object? BuildBranchDto(BranchInfo? b)
+        {
+            if (b == null) return null;
+            return new
+            {
+                id = b.Id,
+                branch_id = b.Id,
+                branchId = b.Id,
+                name = b.Name,
+                branch_name = b.Name,
+                branchName = b.Name,
+                address = b.Address,
+                latitude = b.Latitude,
+                longitude = b.Longitude,
+                radius = b.Radius,
+                radius_meters = b.Radius,
+                isActive = b.IsActive,
+                is_active = b.IsActive
+            };
+        }
+
+        private (bool Allowed, double DistanceMeters, BranchInfo? TargetBranch, string ErrorMessage) ValidateAttendanceGeofence(
+            UserBranchContext ctx,
+            double latitude,
+            double longitude,
+            string? requestedBranchId,
+            bool isWfh)
+        {
+            BranchInfo? targetBranch = null;
+            if (!string.IsNullOrWhiteSpace(requestedBranchId))
+            {
+                targetBranch = ctx.AllBranches.FirstOrDefault(b => string.Equals(b.Id, requestedBranchId.Trim(), StringComparison.OrdinalIgnoreCase));
+            }
+            targetBranch ??= ctx.AssignedBranch;
+
+            if (isWfh)
+            {
+                if (ctx.IsWfhAllowed == false)
+                {
+                    return (false, 0, targetBranch, "Work From Home (WFH) attendance is not permitted for your account. Please punch from your assigned office branch.");
+                }
+                return (true, 0, targetBranch, "");
+            }
+
+            if (Math.Abs(latitude) < 0.0001 && Math.Abs(longitude) < 0.0001)
+            {
+                return (false, 0, targetBranch, "Valid GPS coordinates (latitude & longitude) are required for branch attendance.");
+            }
+
+            // Strictly validate against the user's assigned branch when configured
+            if (targetBranch != null && targetBranch.HasValidCoordinates)
+            {
+                if (!targetBranch.IsActive)
+                {
+                    return (false, 0, targetBranch, $"Your assigned office branch '{targetBranch.Name}' is currently inactive.");
+                }
+
+                var dist = CalculateDistanceMeters(latitude, longitude, targetBranch.Latitude, targetBranch.Longitude);
+                if (dist > targetBranch.Radius)
+                {
+                    return (false, dist, targetBranch,
+                        $"Outside your assigned branch '{targetBranch.Name}' geofence ({Math.Round(dist)}m away; allowed radius: {targetBranch.Radius}m).");
+                }
+                return (true, dist, targetBranch, "");
+            }
+
+            // Fallback: if employee has no specific branch assigned, check active branches
+            var activeBranches = ctx.AllBranches.Where(b => b.IsActive && b.HasValidCoordinates).ToList();
+            if (activeBranches.Count > 0)
+            {
+                BranchInfo? nearest = null;
+                double minDist = double.MaxValue;
+                foreach (var b in activeBranches)
+                {
+                    var d = CalculateDistanceMeters(latitude, longitude, b.Latitude, b.Longitude);
+                    if (d < minDist) { minDist = d; nearest = b; }
+                    if (d <= b.Radius) return (true, d, b, "");
+                }
+                return (false, minDist, nearest,
+                    $"Outside office geofence radius (Nearest branch: '{nearest?.Name}', {Math.Round(minDist)}m away; allowed: {nearest?.Radius ?? 150}m).");
+            }
+
+            return (true, 0, targetBranch, "");
         }
 
         // ====================================================================
@@ -110,7 +437,7 @@ namespace TechnoArtSupportTicketFrontEnd.Controllers
         }
 
         /// <summary>
-        /// Authenticate user credentials and return JWT bearer token with user profile.
+        /// Authenticate user credentials and return JWT bearer token with user profile and assigned branch geofence info.
         /// Route: POST /api/mobile/auth/login or POST /api/mobile/login
         /// </summary>
         [HttpPost("auth/login")]
@@ -149,18 +476,34 @@ namespace TechnoArtSupportTicketFrontEnd.Controllers
                 }
 
                 var (userId, username, role, tenantId) = GetUserContextFromToken(token);
+                var branchCtx = await ResolveUserBranchContextAsync(token, userId, username, tenantId, result);
+                var branchDto = BuildBranchDto(branchCtx.AssignedBranch);
 
                 return Ok(new
                 {
                     success = true,
                     message = "Login successful.",
                     token = token,
+                    branch = branchDto,
                     user = new
                     {
                         id = userId,
                         username = username,
+                        fullName = !string.IsNullOrEmpty(branchCtx.FullName) ? branchCtx.FullName : username,
                         role = role,
-                        tenantId = tenantId
+                        tenantId = tenantId,
+                        branchId = branchCtx.BranchId,
+                        branch_id = branchCtx.BranchId,
+                        branchName = branchCtx.BranchName,
+                        branch_name = branchCtx.BranchName,
+                        branchAddress = branchCtx.AssignedBranch?.Address ?? "",
+                        branchLatitude = branchCtx.AssignedBranch?.Latitude ?? 0,
+                        branchLongitude = branchCtx.AssignedBranch?.Longitude ?? 0,
+                        branchRadius = branchCtx.AssignedBranch?.Radius ?? 150,
+                        isWfhAllowed = branchCtx.IsWfhAllowed ?? true,
+                        is_wfh_allowed = branchCtx.IsWfhAllowed ?? true,
+                        shiftTiming = branchCtx.ShiftTiming,
+                        branch = branchDto
                     }
                 });
             }
@@ -171,7 +514,7 @@ namespace TechnoArtSupportTicketFrontEnd.Controllers
         }
 
         /// <summary>
-        /// Get profile information of the currently authenticated user.
+        /// Get profile information and assigned office branch of the currently authenticated user.
         /// Route: GET /api/mobile/auth/profile
         /// </summary>
         [HttpGet("auth/profile")]
@@ -191,25 +534,32 @@ namespace TechnoArtSupportTicketFrontEnd.Controllers
 
             try
             {
-                var req = new APIDataAccParms
-                {
-                    ProcName = "sp_ticket_operations",
-                    ProcID = "GET_EMPLOYEES",
-                    parm01 = tenantId,
-                    parm04 = username
-                };
+                var branchCtx = await ResolveUserBranchContextAsync(token, userId, username, tenantId);
+                var branchDto = BuildBranchDto(branchCtx.AssignedBranch);
 
-                var res = await _apiService.FetchDataAsync(req, token);
                 return Ok(new
                 {
                     success = true,
+                    branch = branchDto,
                     profile = new
                     {
                         userId = userId,
                         username = username,
+                        fullName = !string.IsNullOrEmpty(branchCtx.FullName) ? branchCtx.FullName : username,
                         role = role,
                         tenantId = tenantId,
-                        details = res
+                        branchId = branchCtx.BranchId,
+                        branch_id = branchCtx.BranchId,
+                        branchName = branchCtx.BranchName,
+                        branch_name = branchCtx.BranchName,
+                        branchLatitude = branchCtx.AssignedBranch?.Latitude ?? 0,
+                        branchLongitude = branchCtx.AssignedBranch?.Longitude ?? 0,
+                        branchRadius = branchCtx.AssignedBranch?.Radius ?? 150,
+                        isWfhAllowed = branchCtx.IsWfhAllowed ?? true,
+                        is_wfh_allowed = branchCtx.IsWfhAllowed ?? true,
+                        shiftTiming = branchCtx.ShiftTiming,
+                        branch = branchDto,
+                        details = branchCtx.RawProfile
                     }
                 });
             }
@@ -224,7 +574,8 @@ namespace TechnoArtSupportTicketFrontEnd.Controllers
         // ====================================================================
 
         /// <summary>
-        /// Get list of active office branches / hubs with coordinates and geofence radius.
+        /// Get list of active office branches / hubs with coordinates and geofence radius,
+        /// along with the authenticated user's assigned branch.
         /// Route: GET /api/mobile/branches
         /// </summary>
         [HttpGet("branches")]
@@ -233,17 +584,24 @@ namespace TechnoArtSupportTicketFrontEnd.Controllers
             var token = GetBearerToken();
             try
             {
-                var req = new APIDataAccParms
+                var branches = await LoadBranchesAsync(token);
+                UserBranchContext? userBranchCtx = null;
+                if (!string.IsNullOrEmpty(token))
                 {
-                    ProcName = "sp_ticket_operations",
-                    ProcID = "GET_BRANCHES"
-                };
+                    var (userId, username, _, tenantId) = GetUserContextFromToken(token);
+                    if (!string.IsNullOrEmpty(userId) || !string.IsNullOrEmpty(username))
+                    {
+                        userBranchCtx = await ResolveUserBranchContextAsync(token, userId, username, tenantId);
+                    }
+                }
 
-                var res = await _apiService.FetchDataAsync(req, token);
                 return Ok(new
                 {
                     success = true,
-                    branches = res
+                    assignedBranchId = userBranchCtx?.BranchId ?? "",
+                    assignedBranchName = userBranchCtx?.BranchName ?? "",
+                    assignedBranch = BuildBranchDto(userBranchCtx?.AssignedBranch),
+                    branches = branches.Select(BuildBranchDto).ToList()
                 });
             }
             catch (Exception ex)
@@ -253,13 +611,14 @@ namespace TechnoArtSupportTicketFrontEnd.Controllers
         }
 
         /// <summary>
-        /// Verify whether user's current GPS coordinates fall within any active office branch radius.
+        /// Verify whether user's current GPS coordinates fall within their assigned office branch radius
+        /// (or any active branch if no specific branch is assigned).
         /// Route: POST /api/mobile/attendance/verify-geofence
         /// </summary>
         [HttpPost("attendance/verify-geofence")]
         public async Task<IActionResult> VerifyGeofence([FromBody] GeofenceCheckRequest request)
         {
-            if (request == null || request.Latitude == 0 || request.Longitude == 0)
+            if (request == null || (Math.Abs(request.Latitude) < 0.0001 && Math.Abs(request.Longitude) < 0.0001))
             {
                 return BadRequest(new { success = false, message = "Valid latitude and longitude are required." });
             }
@@ -267,63 +626,97 @@ namespace TechnoArtSupportTicketFrontEnd.Controllers
             var token = GetBearerToken();
             try
             {
-                var req = new APIDataAccParms
+                UserBranchContext? userCtx = null;
+                List<BranchInfo> branches;
+                if (!string.IsNullOrEmpty(token))
                 {
-                    ProcName = "sp_ticket_operations",
-                    ProcID = "GET_BRANCHES"
-                };
-
-                var res = await _apiService.FetchDataAsync(req, token);
-                if (!res.HasValue)
+                    var (userId, username, _, tenantId) = GetUserContextFromToken(token);
+                    userCtx = await ResolveUserBranchContextAsync(token, userId, username, tenantId);
+                    branches = userCtx.AllBranches;
+                }
+                else
                 {
-                    return Ok(new { success = true, isWithinOffice = false, message = "No active branches found." });
+                    branches = await LoadBranchesAsync(token);
                 }
 
-                var target = res.Value;
-                bool isInside = false;
-                string matchedBranchName = "";
-                string matchedBranchId = "";
+                BranchInfo? targetBranch = null;
+                if (!string.IsNullOrWhiteSpace(request.BranchId))
+                {
+                    targetBranch = branches.FirstOrDefault(b => string.Equals(b.Id, request.BranchId.Trim(), StringComparison.OrdinalIgnoreCase));
+                }
+                targetBranch ??= userCtx?.AssignedBranch;
+
+                // 1. Strict check against user's assigned branch if configured
+                if (targetBranch != null && targetBranch.HasValidCoordinates)
+                {
+                    var dist = CalculateDistanceMeters(request.Latitude, request.Longitude, targetBranch.Latitude, targetBranch.Longitude);
+                    bool isInside = targetBranch.IsActive && dist <= targetBranch.Radius;
+
+                    return Ok(new
+                    {
+                        success = true,
+                        isWithinOffice = isInside,
+                        distanceMeters = Math.Round(dist, 1),
+                        nearestDistanceMeters = Math.Round(dist, 1),
+                        allowedRadiusMeters = targetBranch.Radius,
+                        assignedBranchId = targetBranch.Id,
+                        assignedBranchName = targetBranch.Name,
+                        matchedBranchId = isInside ? targetBranch.Id : "",
+                        matchedBranchName = isInside ? targetBranch.Name : "",
+                        branch = BuildBranchDto(targetBranch),
+                        isWfhAllowed = userCtx?.IsWfhAllowed ?? true,
+                        message = !targetBranch.IsActive
+                            ? $"Your assigned branch '{targetBranch.Name}' is currently inactive."
+                            : (isInside
+                                ? $"Within permitted radius ({Math.Round(dist)}m / {targetBranch.Radius}m) of {targetBranch.Name}."
+                                : $"Outside your assigned branch '{targetBranch.Name}' radius ({Math.Round(dist)}m away, allowed: {targetBranch.Radius}m).")
+                    });
+                }
+
+                // 2. Fallback: no assigned branch -> check all active branches
+                var activeBranches = branches.Where(b => b.IsActive && b.HasValidCoordinates).ToList();
+                if (activeBranches.Count == 0)
+                {
+                    return Ok(new { success = true, isWithinOffice = false, message = "No active office branches with GPS coordinates found." });
+                }
+
+                bool anyInside = false;
+                BranchInfo? nearestBranch = null;
+                BranchInfo? matchedBranch = null;
                 double minDistance = double.MaxValue;
 
-                void CheckElement(JsonElement b)
+                foreach (var b in activeBranches)
                 {
-                    double bLat = 0, bLon = 0;
-                    int bRad = 150;
-                    if (b.TryGetProperty("latitude", out var latProp)) bLat = latProp.GetDouble();
-                    if (b.TryGetProperty("longitude", out var lonProp)) bLon = lonProp.GetDouble();
-                    if (b.TryGetProperty("radius", out var radProp)) bRad = radProp.GetInt32();
-                    else if (b.TryGetProperty("radius_meters", out var rmProp)) bRad = rmProp.GetInt32();
-
-                    var dist = CalculateDistanceMeters(request.Latitude, request.Longitude, bLat, bLon);
-                    if (dist < minDistance) minDistance = dist;
-
-                    if (dist <= bRad)
+                    var dist = CalculateDistanceMeters(request.Latitude, request.Longitude, b.Latitude, b.Longitude);
+                    if (dist < minDistance)
                     {
-                        isInside = true;
-                        matchedBranchName = b.TryGetProperty("name", out var n) ? n.GetString() ?? "" : "";
-                        matchedBranchId = b.TryGetProperty("id", out var idProp) ? idProp.GetString() ?? "" : "";
+                        minDistance = dist;
+                        nearestBranch = b;
+                    }
+                    if (dist <= b.Radius && matchedBranch == null)
+                    {
+                        anyInside = true;
+                        matchedBranch = b;
                     }
                 }
 
-                if (target.ValueKind == JsonValueKind.Array)
-                {
-                    foreach (var el in target.EnumerateArray()) CheckElement(el);
-                }
-                else if (target.ValueKind == JsonValueKind.Object)
-                {
-                    CheckElement(target);
-                }
-
+                var refBranch = matchedBranch ?? nearestBranch;
                 return Ok(new
                 {
                     success = true,
-                    isWithinOffice = isInside,
+                    isWithinOffice = anyInside,
+                    distanceMeters = Math.Round(minDistance, 1),
                     nearestDistanceMeters = Math.Round(minDistance, 1),
-                    matchedBranchName = matchedBranchName,
-                    matchedBranchId = matchedBranchId,
-                    message = isInside 
-                        ? $"Within permitted radius of {matchedBranchName}."
-                        : $"Outside office radius (Nearest: {Math.Round(minDistance)}m away)."
+                    allowedRadiusMeters = refBranch?.Radius ?? 150,
+                    assignedBranchId = userCtx?.BranchId ?? "",
+                    assignedBranchName = userCtx?.BranchName ?? "",
+                    matchedBranchId = matchedBranch?.Id ?? "",
+                    matchedBranchName = matchedBranch?.Name ?? "",
+                    branch = BuildBranchDto(refBranch),
+                    isWfhAllowed = userCtx?.IsWfhAllowed ?? true,
+                    message = anyInside
+                        ? $"Within permitted radius of {matchedBranch!.Name}."
+                        : $"Outside office radius (Nearest: {nearestBranch?.Name}, {Math.Round(minDistance)}m away)."
                 });
             }
             catch (Exception ex)
@@ -362,7 +755,7 @@ namespace TechnoArtSupportTicketFrontEnd.Controllers
         }
 
         /// <summary>
-        /// Get today's attendance status for the authenticated user.
+        /// Get today's attendance status and assigned branch context for the authenticated user.
         /// Route: GET /api/mobile/attendance/today
         /// </summary>
         [HttpGet("attendance/today")]
@@ -374,7 +767,7 @@ namespace TechnoArtSupportTicketFrontEnd.Controllers
                 return Unauthorized(new { success = false, message = "Authorization token missing." });
             }
 
-            var (_, username, _, _) = GetUserContextFromToken(token);
+            var (userId, username, _, tenantId) = GetUserContextFromToken(token);
             var targetDate = string.IsNullOrWhiteSpace(date) ? DateTime.Today.ToString("yyyy-MM-dd") : date.Trim();
 
             try
@@ -388,11 +781,17 @@ namespace TechnoArtSupportTicketFrontEnd.Controllers
                 };
 
                 var res = await _apiService.FetchDataAsync(req, token);
+                var branchCtx = await ResolveUserBranchContextAsync(token, userId, username, tenantId);
+
                 return Ok(new
                 {
                     success = true,
                     date = targetDate,
                     username = username,
+                    branchId = branchCtx.BranchId,
+                    branchName = branchCtx.BranchName,
+                    branch = BuildBranchDto(branchCtx.AssignedBranch),
+                    isWfhAllowed = branchCtx.IsWfhAllowed ?? true,
                     attendance = res
                 });
             }
@@ -403,7 +802,7 @@ namespace TechnoArtSupportTicketFrontEnd.Controllers
         }
 
         /// <summary>
-        /// Clock in / Punch in attendance with GPS coordinates.
+        /// Clock in / Punch in attendance with mandatory branch geofence verification (unless WFH is allowed & requested).
         /// Route: POST /api/mobile/attendance/punch-in
         /// </summary>
         [HttpPost("attendance/punch-in")]
@@ -415,7 +814,7 @@ namespace TechnoArtSupportTicketFrontEnd.Controllers
                 return Unauthorized(new { success = false, message = "Authorization token missing." });
             }
 
-            var (userId, username, _, _) = GetUserContextFromToken(token);
+            var (userId, username, _, tenantId) = GetUserContextFromToken(token);
             if (request == null)
             {
                 return BadRequest(new { success = false, message = "Punch request payload is required." });
@@ -423,6 +822,26 @@ namespace TechnoArtSupportTicketFrontEnd.Controllers
 
             try
             {
+                var branchCtx = await ResolveUserBranchContextAsync(token, userId, username, tenantId);
+                var geoCheck = ValidateAttendanceGeofence(branchCtx, request.Latitude, request.Longitude, request.BranchId, request.IsWfh);
+                if (!geoCheck.Allowed)
+                {
+                    return BadRequest(new
+                    {
+                        success = false,
+                        isWithinOffice = false,
+                        distanceMeters = Math.Round(geoCheck.DistanceMeters, 1),
+                        allowedRadiusMeters = geoCheck.TargetBranch?.Radius ?? 150,
+                        branchId = geoCheck.TargetBranch?.Id ?? branchCtx.BranchId,
+                        branchName = geoCheck.TargetBranch?.Name ?? branchCtx.BranchName,
+                        message = geoCheck.ErrorMessage
+                    });
+                }
+
+                var effectiveBranchId = !string.IsNullOrWhiteSpace(request.BranchId)
+                    ? request.BranchId.Trim()
+                    : (geoCheck.TargetBranch?.Id ?? branchCtx.BranchId);
+
                 var req = new APIDataAccParms
                 {
                     ProcName = "sp_ticket_operations",
@@ -432,11 +851,17 @@ namespace TechnoArtSupportTicketFrontEnd.Controllers
                     parm03 = request.Latitude.ToString("F6", System.Globalization.CultureInfo.InvariantCulture),
                     parm04 = request.Longitude.ToString("F6", System.Globalization.CultureInfo.InvariantCulture),
                     parm05 = request.IsWfh ? "1" : "0",
-                    parm06 = request.BranchId ?? "",
+                    parm06 = effectiveBranchId,
                     Desc01 = request.Remarks ?? ""
                 };
 
                 var res = await _apiService.FetchDataAsync(req, token);
+                var dbErr = PermissionHelper.ExtractErrorMessage(res);
+                if (!string.IsNullOrEmpty(dbErr))
+                {
+                    return BadRequest(new { success = false, message = dbErr, result = res });
+                }
+
                 return Ok(new
                 {
                     success = true,
@@ -444,6 +869,10 @@ namespace TechnoArtSupportTicketFrontEnd.Controllers
                     time = DateTime.Now.ToString("hh:mm tt"),
                     date = DateTime.Today.ToString("yyyy-MM-dd"),
                     isWfh = request.IsWfh,
+                    isWithinOffice = !request.IsWfh,
+                    distanceMeters = Math.Round(geoCheck.DistanceMeters, 1),
+                    branchId = effectiveBranchId,
+                    branchName = geoCheck.TargetBranch?.Name ?? branchCtx.BranchName,
                     result = res
                 });
             }
@@ -454,7 +883,7 @@ namespace TechnoArtSupportTicketFrontEnd.Controllers
         }
 
         /// <summary>
-        /// Clock out / Punch out attendance with GPS coordinates.
+        /// Clock out / Punch out attendance with mandatory branch geofence verification (unless WFH is allowed & requested).
         /// Route: POST /api/mobile/attendance/punch-out
         /// </summary>
         [HttpPost("attendance/punch-out")]
@@ -466,7 +895,7 @@ namespace TechnoArtSupportTicketFrontEnd.Controllers
                 return Unauthorized(new { success = false, message = "Authorization token missing." });
             }
 
-            var (userId, username, _, _) = GetUserContextFromToken(token);
+            var (userId, username, _, tenantId) = GetUserContextFromToken(token);
             if (request == null)
             {
                 return BadRequest(new { success = false, message = "Punch request payload is required." });
@@ -474,6 +903,26 @@ namespace TechnoArtSupportTicketFrontEnd.Controllers
 
             try
             {
+                var branchCtx = await ResolveUserBranchContextAsync(token, userId, username, tenantId);
+                var geoCheck = ValidateAttendanceGeofence(branchCtx, request.Latitude, request.Longitude, request.BranchId, request.IsWfh);
+                if (!geoCheck.Allowed)
+                {
+                    return BadRequest(new
+                    {
+                        success = false,
+                        isWithinOffice = false,
+                        distanceMeters = Math.Round(geoCheck.DistanceMeters, 1),
+                        allowedRadiusMeters = geoCheck.TargetBranch?.Radius ?? 150,
+                        branchId = geoCheck.TargetBranch?.Id ?? branchCtx.BranchId,
+                        branchName = geoCheck.TargetBranch?.Name ?? branchCtx.BranchName,
+                        message = geoCheck.ErrorMessage
+                    });
+                }
+
+                var effectiveBranchId = !string.IsNullOrWhiteSpace(request.BranchId)
+                    ? request.BranchId.Trim()
+                    : (geoCheck.TargetBranch?.Id ?? branchCtx.BranchId);
+
                 var req = new APIDataAccParms
                 {
                     ProcName = "sp_ticket_operations",
@@ -482,16 +931,29 @@ namespace TechnoArtSupportTicketFrontEnd.Controllers
                     parm02 = DateTime.UtcNow.ToString("o"),
                     parm03 = request.Latitude.ToString("F6", System.Globalization.CultureInfo.InvariantCulture),
                     parm04 = request.Longitude.ToString("F6", System.Globalization.CultureInfo.InvariantCulture),
+                    parm05 = request.IsWfh ? "1" : "0",
+                    parm06 = effectiveBranchId,
                     Desc01 = request.Remarks ?? ""
                 };
 
                 var res = await _apiService.FetchDataAsync(req, token);
+                var dbErr = PermissionHelper.ExtractErrorMessage(res);
+                if (!string.IsNullOrEmpty(dbErr))
+                {
+                    return BadRequest(new { success = false, message = dbErr, result = res });
+                }
+
                 return Ok(new
                 {
                     success = true,
                     message = "Clock-out recorded successfully! HR verification pending.",
                     time = DateTime.Now.ToString("hh:mm tt"),
                     date = DateTime.Today.ToString("yyyy-MM-dd"),
+                    isWfh = request.IsWfh,
+                    isWithinOffice = !request.IsWfh,
+                    distanceMeters = Math.Round(geoCheck.DistanceMeters, 1),
+                    branchId = effectiveBranchId,
+                    branchName = geoCheck.TargetBranch?.Name ?? branchCtx.BranchName,
                     result = res
                 });
             }
@@ -600,7 +1062,7 @@ namespace TechnoArtSupportTicketFrontEnd.Controllers
             }
 
             // Detect if this is a Short Leave (Late Arrival / Early Departure)
-            bool isShortLeave = request.IsShortLeave 
+            bool isShortLeave = request.IsShortLeave
                 || !string.IsNullOrWhiteSpace(request.ShortLeaveType)
                 || (!string.IsNullOrEmpty(request.LeaveType) && request.LeaveType.Contains("Short", StringComparison.OrdinalIgnoreCase));
 
@@ -610,8 +1072,8 @@ namespace TechnoArtSupportTicketFrontEnd.Controllers
 
             if (isShortLeave)
             {
-                string shortMode = request.ShortLeaveType?.ToUpperInvariant() == "EARLY_DEPARTURE" 
-                    ? "Early Departure" 
+                string shortMode = request.ShortLeaveType?.ToUpperInvariant() == "EARLY_DEPARTURE"
+                    ? "Early Departure"
                     : "Late Arrival";
                 leaveType = $"Short Leave ({shortMode})";
                 toDate = fromDate; // Short leave is for a single date
@@ -793,6 +1255,7 @@ namespace TechnoArtSupportTicketFrontEnd.Controllers
                 {
                     ProcName = "sp_ticket_operations",
                     ProcID = "GET_TICKETS",
+                    ComCod = tenantId,
                     parm01 = tenantId,
                     parm02 = status ?? "",
                     parm03 = priority ?? "",
@@ -820,19 +1283,28 @@ namespace TechnoArtSupportTicketFrontEnd.Controllers
         [HttpGet("tickets/{ticketNumber}")]
         public async Task<IActionResult> GetTicketDetails(string ticketNumber)
         {
+            var token = GetBearerToken();
+            if (string.IsNullOrEmpty(token))
+            {
+                return Unauthorized(new { success = false, message = "Authorization token missing." });
+            }
+
             if (string.IsNullOrWhiteSpace(ticketNumber))
             {
                 return BadRequest(new { success = false, message = "TicketNumber is required." });
             }
 
-            var token = GetBearerToken();
+            var (userId, username, role, tenantId) = GetUserContextFromToken(token);
             try
             {
                 var req = new APIDataAccParms
                 {
                     ProcName = "sp_ticket_operations",
                     ProcID = "GET_TICKET_DETAILS",
-                    parm01 = ticketNumber.Trim()
+                    ComCod = tenantId,
+                    parm01 = ticketNumber.Trim(),
+                    parm04 = !string.IsNullOrEmpty(userId) ? userId : username,
+                    parm05 = role
                 };
 
                 var res = await _apiService.FetchDataAsync(req, token);
@@ -916,17 +1388,19 @@ namespace TechnoArtSupportTicketFrontEnd.Controllers
                 return BadRequest(new { success = false, message = "TicketNumber and Comment are required." });
             }
 
-            var (userId, username, _, _) = GetUserContextFromToken(token);
+            var (userId, username, role, tenantId) = GetUserContextFromToken(token);
             try
             {
                 var req = new APIDataAccParms
                 {
                     ProcName = "sp_ticket_operations",
                     ProcID = "ADD_COMMENT",
+                    ComCod = tenantId,
                     parm01 = ticketNumber.Trim(),
                     parm02 = request.Comment.Trim(),
                     parm06 = request.Comment.Trim(),
-                    parm04 = !string.IsNullOrEmpty(userId) ? userId : username
+                    parm04 = !string.IsNullOrEmpty(userId) ? userId : username,
+                    parm05 = role
                 };
 
                 var res = await _apiService.FetchDataAsync(req, token);
@@ -1046,14 +1520,16 @@ namespace TechnoArtSupportTicketFrontEnd.Controllers
                 return Unauthorized(new { success = false, message = "Authorization token missing." });
             }
 
-            var (userId, username, role, _) = GetUserContextFromToken(token);
+            var (userId, username, role, tenantId) = GetUserContextFromToken(token);
             try
             {
                 var req = new APIDataAccParms
                 {
                     ProcName = "sp_ticket_operations",
                     ProcID = "GET_TASKS",
+                    ComCod = tenantId,
                     parm01 = !string.IsNullOrEmpty(userId) ? userId : username,
+                    parm04 = !string.IsNullOrEmpty(userId) ? userId : username,
                     parm05 = role
                 };
 
@@ -1088,14 +1564,18 @@ namespace TechnoArtSupportTicketFrontEnd.Controllers
                 return BadRequest(new { success = false, message = "TaskId and Status are required." });
             }
 
+            var (userId, username, role, tenantId) = GetUserContextFromToken(token);
             try
             {
                 var req = new APIDataAccParms
                 {
                     ProcName = "sp_ticket_operations",
                     ProcID = "UPDATE_TASK_STATUS",
+                    ComCod = tenantId,
                     parm01 = taskId.Trim(),
-                    parm02 = request.Status.Trim().ToUpperInvariant()
+                    parm02 = request.Status.Trim().ToUpperInvariant(),
+                    parm04 = !string.IsNullOrEmpty(userId) ? userId : username,
+                    parm05 = role
                 };
 
                 var res = await _apiService.FetchDataAsync(req, token);
@@ -1212,6 +1692,7 @@ namespace TechnoArtSupportTicketFrontEnd.Controllers
     {
         public double Latitude { get; set; }
         public double Longitude { get; set; }
+        public string? BranchId { get; set; }
     }
 
     public class AttendancePunchRequest

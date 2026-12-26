@@ -112,7 +112,7 @@
                                     <label class="form-label fw-bold text-dark small mb-2">
                                         <i class="bi bi-diagram-3 text-primary me-1"></i> Module / Dept
                                     </label>
-                                    <select class="form-select form-select-lg bg-light border-0" @bind="ticketModel.ModuleId">
+                                    <select class="form-select form-select-lg bg-light border-0" value="@ticketModel.ModuleId" @onchange="OnModuleSelected">
                                         <option value="">-- General / Whole Project --</option>
                                         @foreach (var mod in projectModules)
                                         {
@@ -133,12 +133,16 @@
                                             <option value="">-- Unassigned / Auto-Route --</option>
                                             @foreach (var u in assignableUsers)
                                             {
-                                                var uId = u.TryGetProperty("user_id", out var uidp) ? uidp.GetString() : (u.TryGetProperty("id", out var idp) ? idp.GetString() : "");
-                                                var uNm = u.TryGetProperty("full_name", out var unmp) ? unmp.GetString() : (u.TryGetProperty("name", out var nmp) ? nmp.GetString() : "");
-                                                var uRole = u.TryGetProperty("role", out var urlp) ? urlp.GetString() : "";
+                                                var uId = PermissionHelper.GetString(u, "user_id", "id", "UserId");
+                                                var uNm = PermissionHelper.GetString(u, "full_name", "name", "FullName", "Name", "username", "email");
+                                                var uRole = PermissionHelper.GetString(u, "role", "Role");
                                                 <option value="@uId">@uNm (@uRole)</option>
                                             }
                                         </select>
+                                        @if (!string.IsNullOrEmpty(ticketModel.ProjectId) && assignableUsers.Count == 0)
+                                        {
+                                            <div class="form-text text-warning small"><i class="bi bi-shield-exclamation me-1"></i>No permitted users for this project/module.</div>
+                                        }
                                     </div>
                                 }
                                 <div class="col-12 col-sm-6 @(isClient ? "col-md-4" : "col-md-3")">
@@ -451,43 +455,129 @@
 
     private List<JsonElement> assignableUsers = new();
 
-    private async Task LoadAssignableUsers(string projId)
+    private async Task LoadAssignableUsers(string projId, string? modId = null)
     {
         assignableUsers.Clear();
+        if (string.IsNullOrWhiteSpace(projId))
+        {
+            ticketModel.AssignedToUserId = "";
+            return;
+        }
+
         try
         {
+            var effectiveModId = modId ?? ticketModel.ModuleId;
+            var projObj = projects.FirstOrDefault(p => string.Equals(PermissionHelper.GetString(p, "project_id", "id"), projId, StringComparison.OrdinalIgnoreCase));
+            var projName = PermissionHelper.GetString(projObj, "name", "project_name");
+            var modObj = !string.IsNullOrEmpty(effectiveModId)
+                ? projectModules.FirstOrDefault(m => string.Equals(PermissionHelper.GetString(m, "module_id", "id"), effectiveModId, StringComparison.OrdinalIgnoreCase))
+                : default;
+            var modName = !string.IsNullOrEmpty(effectiveModId) ? PermissionHelper.GetString(modObj, "name", "module_name") : "";
+
+            var explicitProjectMemberUserIds = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            var explicitUserModuleMap = new Dictionary<string, HashSet<string>>(StringComparer.OrdinalIgnoreCase);
+            var candidateUsers = new List<JsonElement>();
+
+            // 1. Load project-assigned members
+            try
+            {
+                var pmPayload = new APIDataAccParms
+                {
+                    ProcName = "sp_ticket_operations",
+                    ProcID = "GET_PROJECT_MEMBERS",
+                    parm01 = projId,
+                    parm04 = userId,
+                    parm05 = role
+                };
+                var pmRes = await BackendApi.FetchDataAsync(pmPayload);
+                if (pmRes.HasValue)
+                {
+                    PermissionHelper.ExtractObjects(pmRes.Value, el =>
+                    {
+                        var uid = PermissionHelper.GetString(el, "user_id", "id", "UserId");
+                        if (!string.IsNullOrEmpty(uid))
+                        {
+                            explicitProjectMemberUserIds.Add(uid);
+                            var mods = PermissionHelper.GetUserModuleTokens(el);
+                            if (mods.Count > 0)
+                            {
+                                if (!explicitUserModuleMap.TryGetValue(uid, out var set))
+                                {
+                                    set = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                                    explicitUserModuleMap[uid] = set;
+                                }
+                                foreach (var m in mods) set.Add(m);
+                            }
+                            if (!candidateUsers.Any(c => string.Equals(PermissionHelper.GetString(c, "user_id", "id", "UserId"), uid, StringComparison.OrdinalIgnoreCase)))
+                                candidateUsers.Add(el);
+                        }
+                    });
+                }
+            }
+            catch { }
+
+            // 2. Load full user records with projects/modules arrays
             var payload = new APIDataAccParms
             {
+                ProcName = "sp_ticket_operations",
                 ProcID = "GET_USERS",
-                ComCod = string.IsNullOrEmpty(tenantId) ? "0000" : tenantId,
+                ComCod = "",
                 parm01 = projId,
                 parm04 = userId,
-                parm05 = role
+                parm05 = "SuperAdmin"
             };
             var res = await BackendApi.FetchDataAsync(payload);
             if (res.HasValue)
             {
-                void AddUser(JsonElement el)
+                PermissionHelper.ExtractObjects(res.Value, el =>
                 {
-                    if (el.ValueKind == JsonValueKind.Array)
+                    var uid = PermissionHelper.GetString(el, "user_id", "id", "UserId");
+                    if (!string.IsNullOrEmpty(uid))
                     {
-                        foreach (var s in el.EnumerateArray()) AddUser(s);
+                        var mods = PermissionHelper.GetUserModuleTokens(el);
+                        if (mods.Count > 0)
+                        {
+                            if (!explicitUserModuleMap.TryGetValue(uid, out var set))
+                            {
+                                set = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                                explicitUserModuleMap[uid] = set;
+                            }
+                            foreach (var m in mods) set.Add(m);
+                        }
+
+                        var idx = candidateUsers.FindIndex(c => string.Equals(PermissionHelper.GetString(c, "user_id", "id", "UserId"), uid, StringComparison.OrdinalIgnoreCase));
+                        if (idx >= 0) candidateUsers[idx] = el;
+                        else candidateUsers.Add(el);
                     }
-                    else if (el.ValueKind == JsonValueKind.Object)
-                    {
-                        if (el.TryGetProperty("Table", out var t) && t.ValueKind == JsonValueKind.Array)
-                            foreach (var s in t.EnumerateArray()) AddUser(s);
-                        else if (el.TryGetProperty("data", out var d) && d.ValueKind == JsonValueKind.Array)
-                            foreach (var s in d.EnumerateArray()) AddUser(s);
-                        else if (el.TryGetProperty("user_id", out _) || el.TryGetProperty("id", out _) || el.TryGetProperty("username", out _))
-                            assignableUsers.Add(el);
-                    }
+                });
+            }
+
+            // 3. Strictly filter by active internal user + project access + module access
+            foreach (var u in candidateUsers)
+            {
+                if (PermissionHelper.HasProjectAndModuleAccess(
+                    u, projId, projName, effectiveModId, modName, explicitProjectMemberUserIds, explicitUserModuleMap))
+                {
+                    assignableUsers.Add(u);
                 }
-                AddUser(res.Value);
+            }
+
+            if (!string.IsNullOrEmpty(ticketModel.AssignedToUserId) &&
+                !assignableUsers.Any(u => string.Equals(PermissionHelper.GetString(u, "user_id", "id", "UserId"), ticketModel.AssignedToUserId, StringComparison.OrdinalIgnoreCase)))
+            {
+                ticketModel.AssignedToUserId = "";
             }
         }
         catch { }
     }
+
+
+
+
+
+
+
+
 
     protected override async Task OnInitializedAsync()
     {
@@ -555,6 +645,10 @@
                 if (!string.IsNullOrEmpty(userMod))
                 {
                     ticketModel.ModuleId = userMod;
+                    if (!string.IsNullOrEmpty(ticketModel.ProjectId))
+                    {
+                        await LoadAssignableUsers(ticketModel.ProjectId, ticketModel.ModuleId);
+                    }
                 }
             }
         }
@@ -566,7 +660,14 @@
         ticketModel.ModuleId = "";
         ticketModel.AssignedToUserId = "";
         await LoadProjectModules(ticketModel.ProjectId);
-        await LoadAssignableUsers(ticketModel.ProjectId);
+        await LoadAssignableUsers(ticketModel.ProjectId, ticketModel.ModuleId);
+    }
+
+    private async Task OnModuleSelected(ChangeEventArgs e)
+    {
+        ticketModel.ModuleId = e.Value?.ToString() ?? "";
+        ticketModel.AssignedToUserId = "";
+        await LoadAssignableUsers(ticketModel.ProjectId, ticketModel.ModuleId);
     }
 
     private async Task LoadProjectModules(string projId)
@@ -834,6 +935,13 @@
         if (string.IsNullOrWhiteSpace(ticketModel.ProjectId))
         {
             errorMessage = "Please select a project before submitting.";
+            return;
+        }
+
+        if (!isClient && !string.IsNullOrWhiteSpace(ticketModel.AssignedToUserId) &&
+            !assignableUsers.Any(u => string.Equals(PermissionHelper.GetString(u, "user_id", "id", "UserId"), ticketModel.AssignedToUserId, StringComparison.OrdinalIgnoreCase)))
+        {
+            errorMessage = "Permission denied: The selected user does not have access to this project or module.";
             return;
         }
 

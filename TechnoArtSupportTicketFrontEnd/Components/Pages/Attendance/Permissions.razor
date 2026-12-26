@@ -172,10 +172,10 @@
                                         <input class="form-check-input" type="checkbox" @bind="perm.CanView" />
                                     </td>
                                     <td class="text-center">
-                                        <input class="form-check-input" type="checkbox" @bind="perm.CanEdit" @@onchange="(e) => OnEditChanged(perm, (bool)e.Value!)" />
+                                        <input class="form-check-input" type="checkbox" @bind="perm.CanEdit" @bind:after="() => OnEditChanged(perm, perm.CanEdit)" />
                                     </td>
                                     <td class="text-center">
-                                        <input class="form-check-input" type="checkbox" @bind="perm.CanDelete" @@onchange="(e) => OnDeleteChanged(perm, (bool)e.Value!)" />
+                                        <input class="form-check-input" type="checkbox" @bind="perm.CanDelete" @bind:after="() => OnDeleteChanged(perm, perm.CanDelete)" />
                                     </td>
                                     <td class="text-center">
                                         <input class="form-check-input" type="checkbox" @bind="perm.CanApprove" />

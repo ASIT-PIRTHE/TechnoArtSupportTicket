@@ -489,13 +489,16 @@
                 <div class="modal-body p-4">
                     <div class="mb-3">
                         <label class="form-label small fw-semibold text-muted">Select Ticket</label>
-                        <select class="form-select" @bind="taskTicketNumber">
+                        <select class="form-select" value="@taskTicketNumber" @onchange="OnQuickTaskTicketChanged">
                             <option value="">-- Choose Ticket --</option>
                             @foreach (var t in allTickets)
                             {
                                 var tNum = GetPropString(t, "ticket_number", "id");
                                 var tSub = GetPropString(t, "subject", "title");
-                                <option value="@tNum">@tNum - @tSub</option>
+                                var tProj = GetPropString(t, "project_name", "ProjectName");
+                                var tMod = GetPropString(t, "module_name", "ModuleName");
+                                var ctxLabel = !string.IsNullOrEmpty(tMod) ? $" [{tProj} / {tMod}]" : (!string.IsNullOrEmpty(tProj) ? $" [{tProj}]" : "");
+                                <option value="@tNum">@tNum - @tSub@ctxLabel</option>
                             }
                         </select>
                     </div>
@@ -506,18 +509,31 @@
                     </div>
 
                     <div class="mb-4">
-                        <label class="form-label small fw-semibold text-muted">Assign To Developer / Team Member</label>
-                        <select class="form-select" @bind="newTaskAssigneeId">
-                            <option value="">-- Choose Member --</option>
-                            @foreach (var u in userList)
-                            {
-                                var uId = GetPropString(u, "user_id", "id", "UserId");
-                                var uName = GetPropString(u, "full_name", "name", "FullName", "Name");
-                                if (string.IsNullOrEmpty(uName)) uName = GetPropString(u, "username", "userName", "email");
-                                var uRole = GetPropString(u, "role", "Role");
-                                <option value="@uId">@uName (@uRole)</option>
-                            }
-                        </select>
+                        <label class="form-label small fw-semibold text-muted">Assign To Developer / Team Member (Permitted Only)</label>
+                        @if (string.IsNullOrEmpty(taskTicketNumber))
+                        {
+                            <div class="form-control bg-light text-muted small">Select a ticket above to load permitted members.</div>
+                        }
+                        else if (quickTaskEligibleUsers.Count == 0)
+                        {
+                            <div class="alert alert-warning py-2 small mb-0">
+                                <i class="bi bi-shield-exclamation me-1"></i>No active team members have permission for this ticket's project/module.
+                            </div>
+                        }
+                        else
+                        {
+                            <select class="form-select" @bind="newTaskAssigneeId">
+                                <option value="">-- Choose Permitted Member --</option>
+                                @foreach (var u in quickTaskEligibleUsers)
+                                {
+                                    var uId = GetPropString(u, "user_id", "id", "UserId");
+                                    var uName = GetPropString(u, "full_name", "name", "FullName", "Name");
+                                    if (string.IsNullOrEmpty(uName)) uName = GetPropString(u, "username", "userName", "email");
+                                    var uRole = GetPropString(u, "role", "Role");
+                                    <option value="@uId">@uName (@uRole)</option>
+                                }
+                            </select>
+                        }
                     </div>
 
                     @if (!string.IsNullOrEmpty(taskModalMessage))
@@ -544,6 +560,7 @@
     private List<JsonElement> projectMembers = new();
     private List<JsonElement> projectModulesList = new();
     private List<JsonElement> allTickets = new();
+    private List<JsonElement> quickTaskEligibleUsers = new();
     
     private bool isLoading = true;
     private bool isAddMode = false;
@@ -1109,6 +1126,9 @@
     {
         showTaskModal = true;
         taskModalMessage = "";
+        taskTicketNumber = "";
+        newTaskAssigneeId = "";
+        quickTaskEligibleUsers.Clear();
         allTickets.Clear();
         var payload = new APIDataAccParms { ProcID = "GET_TICKETS", parm04 = userId, parm05 = role, ComCod = tenantId };
         var result = await BackendApi.FetchDataAsync(payload);
@@ -1124,6 +1144,66 @@
         }
     }
 
+    private async Task OnQuickTaskTicketChanged(ChangeEventArgs e)
+    {
+        taskTicketNumber = e.Value?.ToString() ?? "";
+        newTaskAssigneeId = "";
+        taskModalMessage = "";
+        quickTaskEligibleUsers.Clear();
+
+        if (string.IsNullOrWhiteSpace(taskTicketNumber)) return;
+
+        var ticket = allTickets.FirstOrDefault(t => string.Equals(GetPropString(t, "ticket_number", "id"), taskTicketNumber, StringComparison.OrdinalIgnoreCase));
+        if (ticket.ValueKind != JsonValueKind.Object) return;
+
+        var tProjId = GetPropString(ticket, "project_id", "ProjectId");
+        var tProjName = GetPropString(ticket, "project_name", "ProjectName");
+        var tModId = GetPropString(ticket, "module_id", "ModuleId");
+        var tModName = GetPropString(ticket, "module_name", "ModuleName");
+
+        var explicitProjectMemberIds = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var explicitUserModuleMap = new Dictionary<string, HashSet<string>>(StringComparer.OrdinalIgnoreCase);
+
+        if (!string.IsNullOrEmpty(tProjId))
+        {
+            try
+            {
+                var pmPayload = new APIDataAccParms { ProcID = "GET_PROJECT_MEMBERS", parm01 = tProjId, parm04 = userId, parm05 = role };
+                var pmRes = await BackendApi.FetchDataAsync(pmPayload);
+                if (pmRes.HasValue)
+                {
+                    PermissionHelper.ExtractObjects(pmRes.Value, el =>
+                    {
+                        var uid = GetPropString(el, "user_id", "id", "UserId");
+                        if (!string.IsNullOrEmpty(uid))
+                        {
+                            explicitProjectMemberIds.Add(uid);
+                            var mods = PermissionHelper.GetUserModuleTokens(el);
+                            if (mods.Count > 0)
+                            {
+                                if (!explicitUserModuleMap.TryGetValue(uid, out var set))
+                                {
+                                    set = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                                    explicitUserModuleMap[uid] = set;
+                                }
+                                foreach (var m in mods) set.Add(m);
+                            }
+                        }
+                    });
+                }
+            }
+            catch { }
+        }
+
+        foreach (var u in userList)
+        {
+            if (PermissionHelper.HasProjectAndModuleAccess(u, tProjId, tProjName, tModId, tModName, explicitProjectMemberIds, explicitUserModuleMap))
+            {
+                quickTaskEligibleUsers.Add(u);
+            }
+        }
+    }
+
     private void CloseTaskModal() => showTaskModal = false;
 
     private async Task SubmitTask()
@@ -1131,6 +1211,13 @@
         if (string.IsNullOrWhiteSpace(taskTicketNumber) || string.IsNullOrWhiteSpace(newTaskTitle) || string.IsNullOrWhiteSpace(newTaskAssigneeId))
         {
             taskModalMessage = "Please complete all task fields.";
+            return;
+        }
+
+        // Enforce strict project + module permission check before assigning task
+        if (!quickTaskEligibleUsers.Any(u => string.Equals(GetPropString(u, "user_id", "id", "UserId"), newTaskAssigneeId, StringComparison.OrdinalIgnoreCase)))
+        {
+            taskModalMessage = "Permission denied: Selected user does not have access to this ticket's project or module.";
             return;
         }
 
@@ -1148,12 +1235,20 @@
         var res = await BackendApi.FetchDataAsync(payload);
         isSubmittingTask = false;
 
-        if (res.HasValue && res.Value.TryGetProperty("success", out var s) && s.GetBoolean())
+        var dbErr = PermissionHelper.ExtractErrorMessage(res);
+        if (!string.IsNullOrEmpty(dbErr))
+        {
+            taskModalMessage = dbErr;
+            return;
+        }
+
+        if (res.HasValue && res.Value.TryGetProperty("success", out var s) && (s.ValueKind == JsonValueKind.True || (s.ValueKind == JsonValueKind.Number && s.GetInt64() != 0)))
         {
             showTaskModal = false;
             newTaskTitle = "";
             taskTicketNumber = "";
             newTaskAssigneeId = "";
+            quickTaskEligibleUsers.Clear();
             await LoadProjects(); // refresh dynamic task counts
         }
         else
