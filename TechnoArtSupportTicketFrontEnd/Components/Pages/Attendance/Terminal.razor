@@ -11,6 +11,7 @@
 
 <PageTitle>Attendance Terminal - TechnoArt</PageTitle>
 
+<PermissionGuard ModuleKey="ATTENDANCE_TERMINAL">
 <div class="container-fluid py-2 py-md-4 px-2 px-md-3" style="max-width: 100%; overflow-x: hidden;">
     <!-- Header -->
     <div class="d-flex flex-column flex-sm-row justify-content-between align-items-start align-items-sm-center mb-4 gap-2">
@@ -59,10 +60,10 @@
                     <!-- Big Digital Clock -->
                     <div class="display-3 fw-bold text-dark my-3 font-monospace">@currentTime</div>
                     <div class="text-muted small mb-4">
-                        <i class="bi bi-building me-1"></i> Assigned Hub: <strong>@(branchName ?? "Dhaka Main Office")</strong>
+                        <i class="bi bi-building me-1"></i> Assigned Hub: <strong>@(string.IsNullOrWhiteSpace(branchName) ? "Not Assigned" : branchName)</strong>
                         <span class="mx-2 d-none d-sm-inline">•</span>
                         <div class="d-sm-none my-1"></div>
-                        <i class="bi bi-clock-history me-1"></i> Shift: <strong>@(shiftTiming ?? "09:30 AM - 06:30 PM")</strong>
+                        <i class="bi bi-clock-history me-1"></i> Shift: <strong>@(string.IsNullOrWhiteSpace(shiftTiming) ? "Default Shift" : shiftTiming)</strong>
                     </div>
 
                     <!-- Geolocation & WFH Status Box -->
@@ -276,6 +277,8 @@
         to { transform: rotate(360deg); }
     }
 </style>
+
+</PermissionGuard>
 
 @code {
     private string currentTime = DateTime.Now.ToString("hh:mm:ss tt");

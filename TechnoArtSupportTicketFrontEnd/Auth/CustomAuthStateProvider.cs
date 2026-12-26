@@ -73,6 +73,13 @@ namespace TechnoArtSupportTicketFrontEnd.Auth
                 if (string.IsNullOrWhiteSpace(userToken))
                     return new AuthenticationState(_anonymous);
 
+                // Validate JWT expiration (exp claim) before trusting the session token
+                if (IsJwtExpired(userToken))
+                {
+                    await MarkUserAsLoggedOut();
+                    return new AuthenticationState(_anonymous);
+                }
+
                 CurrentToken = userToken;
                 _lastActivityTimeUtc = DateTime.UtcNow;
                 try
@@ -222,6 +229,33 @@ namespace TechnoArtSupportTicketFrontEnd.Auth
             catch { }
 
             return claims;
+        }
+
+        public static bool IsJwtExpired(string jwt)
+        {
+            try
+            {
+                var parts = jwt.Split('.');
+                if (parts.Length < 2) return true;
+                var jsonBytes = ParseBase64WithoutPadding(parts[1]);
+                using var doc = JsonDocument.Parse(jsonBytes);
+                if (doc.RootElement.TryGetProperty("exp", out var expProp))
+                {
+                    long expSeconds = expProp.ValueKind == JsonValueKind.Number && expProp.TryGetInt64(out var n)
+                        ? n
+                        : (long.TryParse(expProp.GetString(), out var parsed) ? parsed : 0);
+                    if (expSeconds > 0)
+                    {
+                        var expTime = DateTimeOffset.FromUnixTimeSeconds(expSeconds);
+                        return DateTimeOffset.UtcNow >= expTime;
+                    }
+                }
+                return false;
+            }
+            catch
+            {
+                return true;
+            }
         }
 
         private static byte[] ParseBase64WithoutPadding(string base64)

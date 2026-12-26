@@ -11,6 +11,7 @@
 
 <PageTitle>Raise New Ticket - SupportHub</PageTitle>
 
+<PermissionGuard ModuleKey="RAISE_TICKET">
 <div class="container-fluid py-2 py-md-4 px-2 px-md-3" style="max-width: 100%; overflow-x: hidden;">
     <div class="row justify-content-center">
         <div class="col-lg-9 col-xl-8">
@@ -157,6 +158,16 @@
                             </div>
 
                             <div class="mb-4">
+                                <div class="mb-3">
+                                    <label class="form-label fw-bold text-dark small mb-2"><i class="bi bi-tags text-primary me-1"></i> Ticket Category <span class="text-danger">*</span></label>
+                                    <select class="form-select form-select-lg bg-light border-0" @bind="ticketModel.Category" required>
+                                        @foreach (var cat in TaskJobService.TicketCategories)
+                                        {
+                                            <option value="@cat">@cat</option>
+                                        }
+                                    </select>
+                                    <div class="form-text text-muted small">Categorizing the ticket automatically filters matching engineering/support job templates during task assignment.</div>
+                                </div>
                                 <label class="form-label fw-bold text-dark small mb-2">Subject / Issue Summary <span class="text-danger">*</span></label>
                                 <input type="text" class="form-control form-control-lg bg-light border-0" placeholder="Briefly describe the problem..." @bind="ticketModel.Subject" required />
                             </div>
@@ -385,6 +396,8 @@
     }
 </style>
 
+</PermissionGuard>
+
 @code {
     // ---- attachment limits (the database enforces the same ones) ----
     private const int MaxFiles = 5;
@@ -449,6 +462,7 @@
         public string ModuleId { get; set; } = "";
         public string Subject { get; set; } = "";
         public string Priority { get; set; } = "";
+        public string Category { get; set; } = "Bug / Defect";
         public string Description { get; set; } = "";
         public string AssignedToUserId { get; set; } = "";
     }
@@ -957,6 +971,7 @@
             {
                 detailed_description = ticketModel.Description,
                 module_id = ticketModel.ModuleId,
+                category = ticketModel.Category,
                 assigned_to = ticketModel.AssignedToUserId,
                 environment = "Dynamic Client UI",
                 submitted_from = "SupportHub Client Portal"
@@ -975,7 +990,9 @@
                 parm05 = role,
                 parm06 = ticketModel.Description,
                 parm07 = ticketModel.ModuleId,
-                parm08 = ticketModel.AssignedToUserId
+                parm08 = ticketModel.AssignedToUserId,
+                parm09 = ticketModel.Category,
+                Desc01 = ticketModel.Category
             };
 
             var result = await BackendApi.FetchDataAsync(param);

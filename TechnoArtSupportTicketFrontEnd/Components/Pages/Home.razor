@@ -68,7 +68,7 @@
 
                 <div class="text-center text-xl-end text-secondary d-flex justify-content-center justify-content-xl-end align-items-center gap-2" style="min-width: 150px; font-size:0.75rem;">
                     <i class="bi bi-clock"></i>
-                    <div>Day Shift — 11 agents</div>
+                    <div>Active Shift — @GetInt(dashboardData, "agents_online", 0) agents online</div>
                 </div>
             </div>
         </div>
@@ -278,8 +278,8 @@
                                     </td>
                                     <td class="text-muted" style="width:15%;font-size:0.85rem;">@GetString(task, "task_id", "")</td>
                                     <td  class="width:50%;fw-semibold text-dark">@GetString(task, "name", "")</td>
-                                    <td><div class="width:10%;avatar-circle border fw-bold text-muted bg-white" style="width:28px;height:28px;font-size:0.7rem;">OM</div></td>
-                                    <td  class="width:15%; text-end text-muted" style="font-size:0.75rem;">May 28</td>
+                                    <td><div class="avatar-circle border fw-bold text-muted bg-white" style="width:28px;height:28px;font-size:0.7rem;">@(GetTaskInitials(task))</div></td>
+                                    <td class="text-end text-muted" style="font-size:0.75rem;">@(GetTaskDateLabel(task))</td>
                                 </tr>
                             }
                         }
@@ -497,9 +497,24 @@
 
     private string GetAvatarInitials(string? name)
     {
-        if (string.IsNullOrWhiteSpace(name)) return "US";
+        if (string.IsNullOrWhiteSpace(name)) return "—";
         name = name.Trim();
         return name.Length >= 2 ? name[..2].ToUpper() : name.ToUpper();
+    }
+
+    private string GetTaskInitials(JsonElement task)
+    {
+        var assignee = GetString(task, "assigned_to_name", "");
+        if (string.IsNullOrWhiteSpace(assignee)) assignee = GetString(task, "assigned_to", "");
+        return GetAvatarInitials(assignee);
+    }
+
+    private string GetTaskDateLabel(JsonElement task)
+    {
+        var raw = GetString(task, "due_date", "");
+        if (string.IsNullOrWhiteSpace(raw)) raw = GetString(task, "created_at", "");
+        if (DateTime.TryParse(raw, out var dt)) return dt.ToString("MMM dd");
+        return string.IsNullOrWhiteSpace(raw) ? "—" : raw;
     }
 
 }

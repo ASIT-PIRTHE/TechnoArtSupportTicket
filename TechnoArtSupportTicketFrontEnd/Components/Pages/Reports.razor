@@ -3,12 +3,13 @@
 @using TechnoArtSupportTicketFrontEnd.Services
 @using System.Security.Claims
 @using System.Text.Json
-@attribute [Authorize(Roles = "SuperAdmin,MD")]
+@attribute [Authorize]
 @inject ApiService BackendApi
 @inject AuthenticationStateProvider AuthStateProvider
 
 <PageTitle>Executive Reports - SupportHub</PageTitle>
 
+<PermissionGuard ModuleKey="EXECUTIVE_REPORTS">
 <div class="custom-card p-3 p-md-4 h-100" style="max-width: 100%; overflow-x: hidden;">
     <div class="d-flex flex-column flex-sm-row justify-content-between align-items-start align-items-sm-center gap-2 mb-4 border-bottom pb-3">
         <h5 class="fw-bold m-0"><i class="bi bi-bar-chart text-primary me-2"></i> Executive SLA & Performance Reports</h5>
@@ -188,13 +189,15 @@
     }
 </div>
 
+</PermissionGuard>
+
 @code {
     private bool isLoading = true;
     private int totalClients = 0;
     private int totalProjects = 0;
     private int totalTickets = 0;
     private int resolvedTickets = 0;
-    private double slaRate = 95.0;
+    private double slaRate = 0.0;
 
     private int critCount = 0;
     private int highCount = 0;
@@ -237,7 +240,7 @@
                 totalProjects = val.TryGetProperty("total_projects", out var tp) ? tp.GetInt32() : 0;
                 totalTickets = val.TryGetProperty("total_tickets", out var ttk) ? ttk.GetInt32() : 0;
                 resolvedTickets = val.TryGetProperty("resolved_tickets", out var rt) ? rt.GetInt32() : 0;
-                slaRate = val.TryGetProperty("sla_compliance_rate", out var sr) ? sr.GetDouble() : 95.0;
+                slaRate = val.TryGetProperty("sla_compliance_rate", out var sr) ? sr.GetDouble() : 0.0;
 
                 if (val.TryGetProperty("tickets_by_priority", out var priObj) && priObj.ValueKind == JsonValueKind.Object)
                 {

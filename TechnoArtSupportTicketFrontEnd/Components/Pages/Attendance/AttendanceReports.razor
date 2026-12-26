@@ -1,5 +1,5 @@
 @page "/attendance/reports"
-@attribute [Authorize(Roles = "SuperAdmin,Admin,MD,HRManager,SupportManager,AccountsOfficer,ProjectManager")]
+@attribute [Authorize]
 @using Microsoft.AspNetCore.Components.Authorization
 @using Microsoft.JSInterop
 @using System.Globalization
@@ -14,6 +14,7 @@
 
 <PageTitle>Attendance Analytics & Reports - TechnoArt</PageTitle>
 
+<PermissionGuard ModuleKey="REPORTS">
 <div class="container-fluid py-2 py-md-4 px-2 px-md-3" style="max-width: 100%; overflow-x: hidden;">
     <!-- Header -->
     <div class="d-flex flex-column flex-sm-row justify-content-between align-items-start align-items-sm-center mb-4 gap-3">
@@ -234,6 +235,8 @@
         </div>
     </div>
 </div>
+
+</PermissionGuard>
 
 @code {
     // Turn off once the page works (it prints your claims and raw server responses).

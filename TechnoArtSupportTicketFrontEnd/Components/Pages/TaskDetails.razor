@@ -1,4 +1,5 @@
 @page "/task/{TaskId}"
+@attribute [Authorize]
 @using Microsoft.AspNetCore.Components.Authorization
 @using TechnoArtSupportTicketFrontEnd.Services
 @using System.Security.Claims
@@ -439,7 +440,19 @@ else
 
     private async Task SaveWorkLog()
     {
-        if (newLogHours <= 0 || string.IsNullOrWhiteSpace(newLogDesc)) return;
+        if (string.IsNullOrWhiteSpace(newLogDesc))
+        {
+            actionSuccess = false;
+            actionMessage = "Please enter a brief work description.";
+            return;
+        }
+        var hrsCheck = InputValidator.ValidateRange(newLogHours, 0.25m, 24m, "Logged hours");
+        if (!hrsCheck.IsValid)
+        {
+            actionSuccess = false;
+            actionMessage = hrsCheck.ErrorMessage;
+            return;
+        }
         var payload = new APIDataAccParms
         {
             ComCod = tenantId,

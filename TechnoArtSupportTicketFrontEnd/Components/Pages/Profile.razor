@@ -7,6 +7,7 @@
 @inject ApiService BackendApi
 @inject AuthenticationStateProvider AuthStateProvider
 @inject NavigationManager NavigationManager
+@inject PasswordSecurityService PasswordSecurity
 
 <PageTitle>Personnel Profile & Identity - TechnoArt</PageTitle>
 
@@ -54,7 +55,7 @@
                 </div>
 
                 <h5 class="fw-bold text-dark mb-1">@fullName</h5>
-                <div class="text-primary small fw-bold text-uppercase mb-3" style="letter-spacing: 1px;">@(designation ?? "Engineering Staff")</div>
+                <div class="text-primary small fw-bold text-uppercase mb-3" style="letter-spacing: 1px;">@(string.IsNullOrWhiteSpace(designation) ? "—" : designation)</div>
 
                 <div class="d-inline-flex align-items-center gap-2 px-3 py-1 bg-light text-dark rounded-pill small fw-semibold border mx-auto">
                     <i class="bi bi-shield-check text-danger"></i>
@@ -76,7 +77,7 @@
                         </div>
                         <div>
                             <div class="text-muted text-uppercase fw-bold" style="font-size: 10px;">Assigned Hub</div>
-                            <div class="fw-bold text-dark small">@(branchName ?? "Dhaka Main Office")</div>
+                            <div class="fw-bold text-dark small">@(string.IsNullOrWhiteSpace(branchName) ? "Not Assigned" : branchName)</div>
                         </div>
                     </div>
 
@@ -86,7 +87,7 @@
                         </div>
                         <div>
                             <div class="text-muted text-uppercase fw-bold" style="font-size: 10px;">Shift Schedule</div>
-                            <div class="fw-bold text-dark small">@(shiftSchedule ?? "09:30 AM - 06:30 PM")</div>
+                            <div class="fw-bold text-dark small">@(string.IsNullOrWhiteSpace(shiftSchedule) ? "Not Configured" : shiftSchedule)</div>
                         </div>
                     </div>
 
@@ -96,7 +97,7 @@
                         </div>
                         <div>
                             <div class="text-muted text-uppercase fw-bold" style="font-size: 10px;">Personnel Index ID</div>
-                            <div class="fw-bold text-dark font-monospace small">@(employeeCode ?? "TAS-104")</div>
+                            <div class="fw-bold text-dark font-monospace small">@(string.IsNullOrWhiteSpace(employeeCode) ? "—" : employeeCode)</div>
                         </div>
                     </div>
 
@@ -106,7 +107,7 @@
                         </div>
                         <div>
                             <div class="text-muted text-uppercase fw-bold" style="font-size: 10px;">Commission Date</div>
-                            <div class="fw-bold text-dark small">@(joiningDate ?? "15 Jan 2024")</div>
+                            <div class="fw-bold text-dark small">@(string.IsNullOrWhiteSpace(joiningDate) ? "—" : joiningDate)</div>
                         </div>
                     </div>
                 </div>
@@ -154,10 +155,10 @@
                         </div>
 
                         <div class="col-12 col-md-6">
-                            <label class="form-label small fw-semibold text-dark">National ID / Passport Ref</label>
+                            <label class="form-label small fw-semibold text-dark">National ID (NID — Digits Only)</label>
                             <div class="input-group">
                                 <span class="input-group-text bg-light"><i class="bi bi-credit-card"></i></span>
-                                <input type="text" class="form-control" @bind="nationalId" placeholder="NID Number" />
+                                <input type="text" inputmode="numeric" pattern="[0-9]{10,17}" maxlength="17" class="form-control" value="@nationalId" @oninput="OnNidInput" placeholder="10 to 17 numeric digits" />
                             </div>
                         </div>
 
@@ -256,14 +257,19 @@
     private string email = "";
     private string phone = "";
     private string nationalId = "";
-    private string bloodGroup = "B+";
+    private string bloodGroup = "";
     private string? photoUrl;
-    private string userRole = "TeamMember";
-    private string designation = "Engineering Staff";
-    private string branchName = "Dhaka Office";
-    private string shiftSchedule = "09:30 AM - 06:30 PM";
+    private string userRole = "";
+    private string designation = "";
+    private string branchName = "";
+    private string shiftSchedule = "";
     private string employeeCode = "";
     private string joiningDate = "";
+
+    private void OnNidInput(ChangeEventArgs e)
+    {
+        nationalId = InputValidator.SanitizeDigits(e.Value?.ToString(), 17);
+    }
 
     private string newPassword = "";
     private string confirmPassword = "";
@@ -364,9 +370,33 @@
 
     private async Task SaveProfile()
     {
-        if (!string.IsNullOrEmpty(newPassword) && newPassword != confirmPassword)
+        if (string.IsNullOrWhiteSpace(fullName))
         {
-            statusMessage = "Validation Error: Password cipher does not match confirmation.";
+            statusMessage = "Validation Error: Full legal name is required.";
+            isSuccess = false;
+            return;
+        }
+
+        var phoneCheck = InputValidator.ValidatePhone(phone, required: false, "Communication Phone");
+        if (!phoneCheck.IsValid)
+        {
+            statusMessage = "Validation Error: " + phoneCheck.ErrorMessage;
+            isSuccess = false;
+            return;
+        }
+
+        var nidCheck = InputValidator.ValidateNid(nationalId, required: false);
+        if (!nidCheck.IsValid)
+        {
+            statusMessage = "Validation Error: " + nidCheck.ErrorMessage;
+            isSuccess = false;
+            return;
+        }
+
+        var pwdCheck = InputValidator.ValidatePassword(newPassword, confirmPassword, required: false, minLength: 6);
+        if (!pwdCheck.IsValid)
+        {
+            statusMessage = "Validation Error: " + pwdCheck.ErrorMessage;
             isSuccess = false;
             return;
         }
@@ -378,20 +408,44 @@
             var user = authState.User;
             var lookup = !string.IsNullOrEmpty(email) ? email : (user.FindFirst(ClaimTypes.Name)?.Value ?? user.FindFirst(ClaimTypes.NameIdentifier)?.Value ?? "");
 
+            DualPasswordHash? dualPwd = null;
+            string pwdPrimary = "";
+            string pwdSha512 = "";
+            if (!string.IsNullOrEmpty(newPassword))
+            {
+                if (PasswordSecurity.EncryptPasswordsOnClient)
+                {
+                    dualPwd = PasswordSecurity.HashPasswordDual(newPassword);
+                    pwdPrimary = dualPwd.Value.Sha512Hash;
+                    pwdSha512 = dualPwd.Value.Sha512Hash;
+                }
+                else
+                {
+                    pwdPrimary = newPassword;
+                    pwdSha512 = PasswordSecurityService.ComputeSha512Hex(newPassword);
+                }
+            }
+
             var req = new APIDataAccParms
             {
                 ProcName = "sp_ticket_operations",
                 ProcID = "UPDATE_USER_PROFILE",
                 parm01 = lookup,
-                parm02 = fullName,
+                parm02 = fullName.Trim(),
                 parm03 = phone,
                 parm04 = nationalId,
                 parm05 = bloodGroup,
                 parm06 = photoUrl ?? "",
-                parm07 = string.IsNullOrEmpty(newPassword) ? "" : newPassword
+                parm07 = pwdPrimary,
+                parm08 = pwdSha512,
+                Desc03 = pwdSha512
             };
 
             await BackendApi.FetchDataAsync(req);
+            if (dualPwd.HasValue)
+            {
+                await PasswordSecurityService.SyncDualPasswordToDbAsync(BackendApi, lookup, dualPwd.Value);
+            }
             statusMessage = "Profile identity synchronized successfully!";
             isSuccess = true;
             newPassword = "";

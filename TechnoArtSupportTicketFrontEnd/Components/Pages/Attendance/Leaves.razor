@@ -1,5 +1,5 @@
 @page "/attendance/leaves"
-@attribute [Authorize(Roles = "SuperAdmin,Admin,MD,HRManager,SupportManager,AccountsOfficer,TeamMember,ProjectManager")]
+@attribute [Authorize]
 @using Microsoft.AspNetCore.Components.Authorization
 @using TechnoArtSupportTicketFrontEnd.Services
 @using System.Text.Json
@@ -9,6 +9,7 @@
 
 <PageTitle>Leave Management - TechnoArt</PageTitle>
 
+<PermissionGuard ModuleKey="LEAVES">
 <div class="container-fluid py-2 py-md-4 px-2 px-md-3" style="max-width: 100%; overflow-x: hidden;">
     <!-- Header -->
     <div class="d-flex flex-column flex-sm-row justify-content-between align-items-start align-items-sm-center mb-4 gap-3">
@@ -33,32 +34,32 @@
         </div>
     }
 
-    <!-- Leave Balances -->
+    <!-- Leave Balances (Calculated Dynamically from Approved Leave Records) -->
     <div class="row g-2 g-sm-3 mb-4">
         <div class="col-12 col-sm-6 col-md-3">
             <div class="card border-0 shadow-sm rounded-4 p-3 bg-light">
                 <div class="text-muted small fw-bold text-uppercase">Casual Leave</div>
-                <div class="fs-3 fw-bold text-primary my-1">10 <span class="fs-6 fw-normal text-muted">/ 14 Days</span></div>
+                <div class="fs-3 fw-bold text-primary my-1">@CasualRemaining <span class="fs-6 fw-normal text-muted">/ @CasualQuota Days</span></div>
                 <div class="progress" style="height: 6px;">
-                    <div class="progress-bar bg-primary" role="progressbar" style="width: 71%"></div>
+                    <div class="progress-bar bg-primary" role="progressbar" style="width: @(CasualQuota > 0 ? Math.Clamp((int)Math.Round(CasualRemaining * 100.0 / CasualQuota), 0, 100) : 0)%"></div>
                 </div>
             </div>
         </div>
         <div class="col-12 col-sm-6 col-md-3">
             <div class="card border-0 shadow-sm rounded-4 p-3 bg-light">
                 <div class="text-muted small fw-bold text-uppercase">Sick Leave</div>
-                <div class="fs-3 fw-bold text-warning my-1">12 <span class="fs-6 fw-normal text-muted">/ 14 Days</span></div>
+                <div class="fs-3 fw-bold text-warning my-1">@SickRemaining <span class="fs-6 fw-normal text-muted">/ @SickQuota Days</span></div>
                 <div class="progress" style="height: 6px;">
-                    <div class="progress-bar bg-warning" role="progressbar" style="width: 85%"></div>
+                    <div class="progress-bar bg-warning" role="progressbar" style="width: @(SickQuota > 0 ? Math.Clamp((int)Math.Round(SickRemaining * 100.0 / SickQuota), 0, 100) : 0)%"></div>
                 </div>
             </div>
         </div>
         <div class="col-12 col-sm-6 col-md-3">
             <div class="card border-0 shadow-sm rounded-4 p-3 bg-light">
                 <div class="text-muted small fw-bold text-uppercase">Annual / Earned</div>
-                <div class="fs-3 fw-bold text-success my-1">18 <span class="fs-6 fw-normal text-muted">/ 20 Days</span></div>
+                <div class="fs-3 fw-bold text-success my-1">@AnnualRemaining <span class="fs-6 fw-normal text-muted">/ @AnnualQuota Days</span></div>
                 <div class="progress" style="height: 6px;">
-                    <div class="progress-bar bg-success" role="progressbar" style="width: 90%"></div>
+                    <div class="progress-bar bg-success" role="progressbar" style="width: @(AnnualQuota > 0 ? Math.Clamp((int)Math.Round(AnnualRemaining * 100.0 / AnnualQuota), 0, 100) : 0)%"></div>
                 </div>
             </div>
         </div>
@@ -288,8 +289,28 @@
         </div>
     }
 </div>
+</PermissionGuard>
 
 @code {
+    private const int CasualQuota = 14;
+    private const int SickQuota = 14;
+    private const int AnnualQuota = 20;
+
+    private int GetApprovedDaysUsed(string leaveTypeContains)
+    {
+        return leaves
+            .Where(l => string.Equals(l.Status, "APPROVED", StringComparison.OrdinalIgnoreCase)
+                     && l.LeaveType.Contains(leaveTypeContains, StringComparison.OrdinalIgnoreCase)
+                     && (string.IsNullOrEmpty(currentUserName)
+                         || string.Equals(l.EmployeeName, currentUserName, StringComparison.OrdinalIgnoreCase)
+                         || (!string.IsNullOrEmpty(l.ApplicantUserId) && string.Equals(l.ApplicantUserId, currentUserId, StringComparison.OrdinalIgnoreCase))))
+            .Sum(l => l.TotalDays);
+    }
+
+    private int CasualRemaining => Math.Max(0, CasualQuota - GetApprovedDaysUsed("Casual"));
+    private int SickRemaining => Math.Max(0, SickQuota - GetApprovedDaysUsed("Sick"));
+    private int AnnualRemaining => Math.Max(0, AnnualQuota - GetApprovedDaysUsed("Annual"));
+
     private bool showApplyModal = false;
     private LeaveItem? viewingLeave;
     private void OpenViewModal(LeaveItem l) => viewingLeave = l;
@@ -398,7 +419,7 @@
             ?? user.FindFirst("id")?.Value 
             ?? "";
         currentUserName = user.Identity?.Name ?? "";
-        currentUserDesignation = user.FindFirst("Designation")?.Value ?? (currentUserRole == "ProjectManager" ? "Project Manager" : "Software Team");
+        currentUserDesignation = user.FindFirst("Designation")?.Value ?? currentUserRole;
 
         if (currentUserRole == "ProjectManager")
         {
@@ -451,7 +472,7 @@
                 ?? user.FindFirst("id")?.Value 
                 ?? "";
             currentUserName = user.Identity?.Name ?? "";
-            currentUserDesignation = user.FindFirst("Designation")?.Value ?? (currentUserRole == "ProjectManager" ? "Project Manager" : "Software Team");
+            currentUserDesignation = user.FindFirst("Designation")?.Value ?? currentUserRole;
 
             await LoadLeaves();
             StateHasChanged();
@@ -505,40 +526,7 @@
                 }
 
                 ExtractLeaves(res.Value);
-                if (loaded.Count > 0)
-                {
-                    leaves = loaded;
-                }
-            }
-            if (leaves.Count == 0)
-            {
-                // Demo seed if database has zero leaves
-                leaves = new List<LeaveItem>
-                {
-                    new LeaveItem
-                    {
-                        Id = Guid.NewGuid().ToString(),
-                        EmployeeName = "Shuvo TAS",
-                        Designation = "Software Engineer",
-                        LeaveType = "Casual Leave",
-                        FromDate = DateTime.Today.AddDays(3),
-                        ToDate = DateTime.Today.AddDays(4),
-                        Reason = "Family commitment and personal travel.",
-                        Status = "PENDING"
-                    },
-                    new LeaveItem
-                    {
-                        Id = Guid.NewGuid().ToString(),
-                        EmployeeName = "Tariqul Islam",
-                        Designation = "Database Admin",
-                        LeaveType = "Sick Leave",
-                        FromDate = DateTime.Today.AddDays(-5),
-                        ToDate = DateTime.Today.AddDays(-4),
-                        Reason = "Severe viral fever and prescription rest.",
-                        Status = "APPROVED",
-                        Remarks = "Approved by HR. Medical cert received."
-                    }
-                };
+                leaves = loaded;
             }
 
             pendingLeavesCount = leaves.Count(x => x.Status == "PENDING");
@@ -552,6 +540,14 @@
 
     private async Task SubmitLeaveApplication()
     {
+        var rangeCheck = InputValidator.ValidateDateRange(formFromDate, formToDate, "Leave period");
+        if (!rangeCheck.IsValid)
+        {
+            statusMessage = rangeCheck.ErrorMessage;
+            isSuccess = false;
+            return;
+        }
+
         if (string.IsNullOrWhiteSpace(formReason))
         {
             statusMessage = "Please describe the reason for your leave.";

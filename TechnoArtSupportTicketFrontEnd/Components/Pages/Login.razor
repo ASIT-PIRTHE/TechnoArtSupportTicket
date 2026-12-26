@@ -14,6 +14,8 @@
 @inject IConfiguration Config
 @inject TechnoArtSupportTicketFrontEnd.Services.ApiService BackendApi
 @inject TechnoArtSupportTicketFrontEnd.Services.IQrAuthService QrAuthService
+@inject TechnoArtSupportTicketFrontEnd.Services.LoginRateLimiterService RateLimiter
+@inject TechnoArtSupportTicketFrontEnd.Services.PasswordSecurityService PasswordSecurity
 
 <PageTitle>Sign In &middot; @(Config["Branding:SiteName"] ?? "SupportHub")</PageTitle>
 
@@ -382,8 +384,30 @@
         try
         {
             var cleanId = loginModel.UserId.Trim();
-            var authPayload = new { userId = cleanId, username = cleanId, password = loginModel.Password };
+            var lockStatus = RateLimiter.CheckStatus($"web:{cleanId}");
+            if (lockStatus.IsLockedOut)
+            {
+                var mins = Math.Max(1, (int)Math.Ceiling(lockStatus.RetryAfter.TotalMinutes));
+                errorMessage = $"Too many failed login attempts. Please try again in {mins} minute(s).";
+                return;
+            }
+            var authPayload = new
+            {
+                userId = cleanId,
+                username = cleanId,
+                password = loginModel.Password,
+                passwordSha512 = TechnoArtSupportTicketFrontEnd.Services.PasswordSecurityService.ComputeSha512Hex(loginModel.Password)
+            };
             var response = await Http.PostAsJsonAsync("api/auth/login", authPayload);
+
+            // If external Auth API compares against the SHA-512 [Password] column directly, retry with SHA-512
+            // (BCrypt [PasswordHash] verification & auto-upgrade is strictly enforced immediately below before granting session)
+            if (response.StatusCode == System.Net.HttpStatusCode.Unauthorized || response.StatusCode == System.Net.HttpStatusCode.BadRequest)
+            {
+                var sha512 = TechnoArtSupportTicketFrontEnd.Services.PasswordSecurityService.ComputeSha512Hex(loginModel.Password);
+                var shaPayload = new { userId = cleanId, username = cleanId, password = sha512, passwordSha512 = sha512 };
+                response = await Http.PostAsJsonAsync("api/auth/login", shaPayload);
+            }
 
             if (response.IsSuccessStatusCode)
             {
@@ -398,6 +422,18 @@
                 {
                     try
                     {
+                        // Enforce BCrypt ([PasswordHash]) + SHA-512 ([Password]) verification & auto-populate BCrypt on first login
+                        var (bcryptOk, bcryptErr) = await PasswordSecurity.VerifyAndUpgradeBcryptViaSpAsync(BackendApi, token, cleanId, loginModel.Password);
+                        if (!bcryptOk)
+                        {
+                            var failSt = RateLimiter.RecordFailure($"web:{cleanId}");
+                            errorMessage = failSt.IsLockedOut
+                                ? $"Too many failed login attempts. Account locked for {Math.Max(1, (int)Math.Ceiling(failSt.RetryAfter.TotalMinutes))} minute(s)."
+                                : (string.IsNullOrEmpty(bcryptErr) ? "Incorrect User ID or Password." : bcryptErr);
+                            return;
+                        }
+
+                        RateLimiter.RecordSuccess($"web:{cleanId}");
                         var customAuth = (CustomAuthStateProvider)AuthStateProvider;
                         await customAuth.MarkUserAsAuthenticated(token);
                         BackendApi.SetToken(token);
@@ -442,6 +478,7 @@
             }
             else
             {
+                var failStatus = RateLimiter.RecordFailure($"web:{cleanId}");
                 var errBody = await response.Content.ReadAsStringAsync();
                 string serverDetail = "";
                 try
@@ -453,14 +490,19 @@
                 }
                 catch {}
 
-                if (!string.IsNullOrEmpty(serverDetail))
+                if (failStatus.IsLockedOut)
+                {
+                    var mins = Math.Max(1, (int)Math.Ceiling(failStatus.RetryAfter.TotalMinutes));
+                    errorMessage = $"Too many failed login attempts. Account locked for {mins} minute(s).";
+                }
+                else if (!string.IsNullOrEmpty(serverDetail))
                 {
                     errorMessage = $"Server Error ({(int)response.StatusCode}): {serverDetail}";
                 }
                 else
                 {
                     errorMessage = response.StatusCode == System.Net.HttpStatusCode.InternalServerError 
-                        ? $"Server Error (500): The live API encountered an internal database error. {errBody}"
+                        ? "Authentication service is temporarily unavailable. Please try again shortly."
                         : "Incorrect User ID or Password.";
                 }
             }

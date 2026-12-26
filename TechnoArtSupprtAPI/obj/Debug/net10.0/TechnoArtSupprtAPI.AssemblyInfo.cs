@@ -14,7 +14,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyCompanyAttribute("TechnoArtSupprtAPI")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Debug")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+eec7224a3af22fb8f7d25c01d64778187f189f04")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+ab53333cd9909223164a4fa922fb0bbbb123ca07")]
 [assembly: System.Reflection.AssemblyProductAttribute("TechnoArtSupprtAPI")]
 [assembly: System.Reflection.AssemblyTitleAttribute("TechnoArtSupprtAPI")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]

@@ -2,10 +2,9 @@
 @using Microsoft.Extensions.Configuration
 @using TechnoArtSupportTicketFrontEnd.Services
 @using System.Security.Claims
-@using System.Text.Json
 @inject IConfiguration Config
-@inject ApiService BackendApi
 @inject AuthenticationStateProvider AuthStateProvider
+@inject PagePermissionService PermissionService
 
 <div class="sidebar-logo">
     <i class="bi bi-headset"></i> @(Config["Branding:SiteName"] ?? "SupportHub")
@@ -19,14 +18,14 @@
         <i class="bi bi-grid-1x2"></i> Dashboard
     </NavLink>
     
-    @if (CanView("CLIENTS", "SuperAdmin,MD"))
+    @if (CanView("CLIENTS"))
     {
         <NavLink class="nav-link" href="admin/clients">
-            <i class="bi bi-building"></i> Clients & Tenants
+            <i class="bi bi-building"></i> Clients &amp; Tenants
         </NavLink>
     }
 
-    @if (CanView("USERS", "SuperAdmin,MD,HRManager,ProjectManager"))
+    @if (CanView("USERS") && !IsClientScope())
     {
         <NavLink class="nav-link" href="admin/employees">
             <i class="bi bi-people"></i> User Management
@@ -35,50 +34,50 @@
         
     @if (CanViewAnyHrm())
     {
-        <div class="nav-section-title">Management & HRM</div>
-        @if (CanView("ATTENDANCE_APPROVALS", "SuperAdmin,MD,HRManager,SupportManager"))
+        <div class="nav-section-title">Management &amp; HRM</div>
+        @if (CanView("ATTENDANCE_APPROVALS"))
         {
             <NavLink class="nav-link" href="attendance/approvals">
                 <i class="bi bi-calendar-check"></i> Attendance Approvals
             </NavLink>
         }
-        @if (CanView("OFFICE_HUBS", "SuperAdmin,MD"))
+        @if (CanView("OFFICE_HUBS"))
         {
             <NavLink class="nav-link" href="attendance/branches">
-                <i class="bi bi-geo-alt"></i> Office Hubs & Geofence
+                <i class="bi bi-geo-alt"></i> Office Hubs &amp; Geofence
             </NavLink>
         }
-        @if (CanView("OFFICE_TIMING", "SuperAdmin,MD,HRManager"))
+        @if (CanView("OFFICE_TIMING"))
         {
             <NavLink class="nav-link" href="attendance/office-time">
-                <i class="bi bi-clock-history"></i> Office Shifts & Timing
+                <i class="bi bi-clock-history"></i> Office Shifts &amp; Timing
             </NavLink>
         }
-        @if (CanView("LEAVES", "SuperAdmin,MD,HRManager,AccountsOfficer"))
+        @if (CanView("LEAVES"))
         {
             <NavLink class="nav-link" href="attendance/leaves">
                 <i class="bi bi-calendar2-range"></i> Leave Management
             </NavLink>
         }
-        @if (CanView("REPORTS", "SuperAdmin,MD,HRManager,AccountsOfficer"))
+        @if (CanView("REPORTS"))
         {
             <NavLink class="nav-link" href="attendance/reports">
                 <i class="bi bi-file-earmark-bar-graph"></i> Attendance Reports
             </NavLink>
         }
-        @if (CanView("NOTICES", "SuperAdmin,MD,HRManager,AccountsOfficer"))
+        @if (CanView("NOTICES"))
         {
             <NavLink class="nav-link" href="attendance/notices">
                 <i class="bi bi-megaphone"></i> Notice Board
             </NavLink>
         }
-        @if (CanView("PERMISSIONS", "SuperAdmin,MD"))
+        @if (CanView("PERMISSIONS"))
         {
             <NavLink class="nav-link" href="attendance/permissions">
                 <i class="bi bi-shield-lock"></i> Menu Permissions
             </NavLink>
         }
-        @if (CanView("EXECUTIVE_REPORTS", "SuperAdmin,MD"))
+        @if (CanView("EXECUTIVE_REPORTS"))
         {
             <NavLink class="nav-link" href="admin/reports">
                 <i class="bi bi-bar-chart"></i> Executive Reports
@@ -86,23 +85,23 @@
         }
     }
 
-    @if (CanView("PROJECTS", "ProjectManager,SupportManager,SuperAdmin,MD,ClientAdmin,ClientUser"))
+    @if (CanView("PROJECTS"))
     {
-        <div class="nav-section-title">Projects & Teams</div>
+        <div class="nav-section-title">Projects &amp; Teams</div>
         <NavLink class="nav-link" href="projects">
             <i class="bi bi-kanban"></i> Projects
         </NavLink>
     }
 
-    @if (CanView("TICKETS", "ProjectManager,SupportManager,SuperAdmin") || CanView("TEAM_WORKLOAD", "ProjectManager,SupportManager,SuperAdmin"))
+    @if (CanView("TICKETS") || CanView("TEAM_WORKLOAD"))
     {
-        @if (CanView("TICKETS", "ProjectManager,SupportManager,SuperAdmin"))
+        @if (CanView("TICKETS"))
         {
             <NavLink class="nav-link" href="all-tickets">
                 <i class="bi bi-inboxes"></i> Ticket Queue
             </NavLink>
         }
-        @if (CanView("TEAM_WORKLOAD", "ProjectManager,SupportManager,SuperAdmin"))
+        @if (CanView("TEAM_WORKLOAD"))
         {
             <NavLink class="nav-link" href="team-workload">
                 <i class="bi bi-person-lines-fill"></i> Team Workload
@@ -112,26 +111,26 @@
 
     @if (CanViewAnyMyWork())
     {
-        <div class="nav-section-title">My Work & Attendance</div>
-        @if (CanView("ATTENDANCE_TERMINAL", "TeamMember,ProjectManager,SupportManager,SuperAdmin,MD,HRManager,AccountsOfficer"))
+        <div class="nav-section-title">My Work &amp; Attendance</div>
+        @if (CanView("ATTENDANCE_TERMINAL"))
         {
             <NavLink class="nav-link" href="attendance/terminal">
                 <i class="bi bi-fingerprint text-success"></i> Attendance Terminal
             </NavLink>
         }
-        @if (CanView("RAISE_TICKET", "TeamMember,ProjectManager,SupportManager,SuperAdmin,MD,HRManager,AccountsOfficer,ClientAdmin,ClientUser"))
+        @if (CanView("RAISE_TICKET"))
         {
             <NavLink class="nav-link" href="raise-ticket">
                 <i class="bi bi-ticket-plus"></i> Raise a Ticket
             </NavLink>
         }
-        @if (CanView("MY_TICKETS", "TeamMember,ProjectManager,SupportManager,SuperAdmin,MD,HRManager,AccountsOfficer"))
+        @if (CanView("MY_TICKETS"))
         {
             <NavLink class="nav-link" href="my-tickets">
                 <i class="bi bi-ticket"></i> My Tickets
             </NavLink>
         }
-        @if (CanView("MY_TASKS", "TeamMember,ProjectManager,SupportManager,SuperAdmin,MD,HRManager,AccountsOfficer"))
+        @if (CanView("MY_TASKS"))
         {
             <NavLink class="nav-link" href="my-tasks">
                 <i class="bi bi-list-task"></i> My Tasks
@@ -142,13 +141,19 @@
     @if (IsClientScope())
     {
         <div class="nav-section-title">Support Desk</div>
-        <NavLink class="nav-link" href="raise-ticket">
-            <i class="bi bi-ticket-plus"></i> Raise a Ticket
-        </NavLink>
-        <NavLink class="nav-link" href="client/my-tickets">
-            <i class="bi bi-ticket"></i> My Tickets
-        </NavLink>
-        @if (CanView("COMPANY_USERS", "ClientAdmin"))
+        @if (CanView("RAISE_TICKET"))
+        {
+            <NavLink class="nav-link" href="raise-ticket">
+                <i class="bi bi-ticket-plus"></i> Raise a Ticket
+            </NavLink>
+        }
+        @if (CanView("MY_TICKETS"))
+        {
+            <NavLink class="nav-link" href="client/my-tickets">
+                <i class="bi bi-ticket"></i> My Tickets
+            </NavLink>
+        }
+        @if (CanView("COMPANY_USERS"))
         {
             <NavLink class="nav-link" href="admin/employees">
                 <i class="bi bi-people"></i> Company Users
@@ -167,9 +172,7 @@
 
 @code {
     private string currentUserRole = "";
-    private string currentUserId = "";
-    private bool isSuperAdminOrMd = false;
-    private Dictionary<string, bool> canViewMap = new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<string, bool> viewCache = new(StringComparer.OrdinalIgnoreCase);
 
     protected override async Task OnInitializedAsync()
     {
@@ -180,87 +183,41 @@
             if (user.Identity?.IsAuthenticated == true)
             {
                 currentUserRole = user.FindFirst(ClaimTypes.Role)?.Value ?? "";
-                currentUserId = user.FindFirst(ClaimTypes.NameIdentifier)?.Value ?? user.FindFirst("nameid")?.Value ?? user.Identity.Name ?? "";
-                isSuperAdminOrMd = string.Equals(currentUserRole, "SuperAdmin", StringComparison.OrdinalIgnoreCase)
-                                   || string.Equals(currentUserRole, "MD", StringComparison.OrdinalIgnoreCase);
 
-                var req = new APIDataAccParms
+                foreach (var key in PagePermissionService.DefaultRules.Keys)
                 {
-                    ProcName = "sp_permission_operations",
-                    ProcID = "GET_USER_PERMISSIONS",
-                    parm01 = currentUserId,
-                    parm05 = currentUserRole
-                };
-                var res = await BackendApi.FetchDataAsync(req);
-                var el = Unwrap(res);
-                if (el.HasValue && el.Value.ValueKind == JsonValueKind.Array)
-                {
-                    foreach (var item in el.Value.EnumerateArray())
-                    {
-                        var mKey = item.TryGetProperty("ModuleKey", out var mk) ? mk.GetString() : (item.TryGetProperty("module_key", out var mk2) ? mk2.GetString() : "");
-                        var canV = item.TryGetProperty("CanView", out var cv) && (cv.ValueKind == JsonValueKind.True || (cv.ValueKind == JsonValueKind.Number && cv.GetInt32() == 1) || (cv.ValueKind == JsonValueKind.String && cv.GetString() == "1"));
-                        if (!string.IsNullOrEmpty(mKey))
-                        {
-                            canViewMap[mKey] = canV;
-                        }
-                    }
+                    var perm = await PermissionService.GetPermissionAsync(key);
+                    viewCache[key] = perm.CanView;
                 }
             }
         }
         catch { }
     }
 
-    private static JsonElement? Unwrap(JsonElement? res)
+    private bool CanView(string moduleKey)
     {
-        if (!res.HasValue) return null;
-        var el = res.Value;
-        if (el.ValueKind == JsonValueKind.Array && el.GetArrayLength() > 0
-            && el[0].ValueKind == JsonValueKind.Object && el[0].TryGetProperty("result_json", out var first))
-            el = first;
-        else if (el.ValueKind == JsonValueKind.Object && el.TryGetProperty("result_json", out var obj))
-            el = obj;
-
-        if (el.ValueKind == JsonValueKind.String)
-        {
-            var s = el.GetString();
-            if (string.IsNullOrWhiteSpace(s)) return null;
-            using var doc = JsonDocument.Parse(s);
-            return doc.RootElement.Clone();
-        }
-        return el;
-    }
-
-    private bool CanView(string moduleKey, string fallbackRoles = "")
-    {
-        if (isSuperAdminOrMd) return true;
-        if (canViewMap.TryGetValue(moduleKey, out var allowed)) return allowed;
-        if (!string.IsNullOrEmpty(fallbackRoles))
-        {
-            var roles = fallbackRoles.Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
-            return roles.Any(r => string.Equals(currentUserRole, r, StringComparison.OrdinalIgnoreCase));
-        }
-        return false;
+        return viewCache.TryGetValue(moduleKey, out var allowed) && allowed;
     }
 
     private bool CanViewAnyHrm()
     {
-        return CanView("ATTENDANCE_APPROVALS", "SuperAdmin,MD,HRManager,SupportManager")
-            || CanView("OFFICE_HUBS", "SuperAdmin,MD")
-            || CanView("OFFICE_TIMING", "SuperAdmin,MD,HRManager")
-            || CanView("LEAVES", "SuperAdmin,MD,HRManager,AccountsOfficer")
-            || CanView("REPORTS", "SuperAdmin,MD,HRManager,AccountsOfficer")
-            || CanView("NOTICES", "SuperAdmin,MD,HRManager,AccountsOfficer")
-            || CanView("PERMISSIONS", "SuperAdmin,MD")
-            || CanView("EXECUTIVE_REPORTS", "SuperAdmin,MD");
+        return CanView("ATTENDANCE_APPROVALS")
+            || CanView("OFFICE_HUBS")
+            || CanView("OFFICE_TIMING")
+            || CanView("LEAVES")
+            || CanView("REPORTS")
+            || CanView("NOTICES")
+            || CanView("PERMISSIONS")
+            || CanView("EXECUTIVE_REPORTS");
     }
 
     private bool CanViewAnyMyWork()
     {
         if (IsClientScope()) return false;
-        return CanView("ATTENDANCE_TERMINAL", "TeamMember,ProjectManager,SupportManager,SuperAdmin,MD,HRManager,AccountsOfficer")
-            || CanView("RAISE_TICKET", "TeamMember,ProjectManager,SupportManager,SuperAdmin,MD,HRManager,AccountsOfficer")
-            || CanView("MY_TICKETS", "TeamMember,ProjectManager,SupportManager,SuperAdmin,MD,HRManager,AccountsOfficer")
-            || CanView("MY_TASKS", "TeamMember,ProjectManager,SupportManager,SuperAdmin,MD,HRManager,AccountsOfficer");
+        return CanView("ATTENDANCE_TERMINAL")
+            || CanView("RAISE_TICKET")
+            || CanView("MY_TICKETS")
+            || CanView("MY_TASKS");
     }
 
     private bool IsClientScope()

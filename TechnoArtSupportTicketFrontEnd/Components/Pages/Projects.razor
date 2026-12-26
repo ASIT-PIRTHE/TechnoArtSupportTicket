@@ -3,13 +3,15 @@
 @using TechnoArtSupportTicketFrontEnd.Services
 @using System.Security.Claims
 @using System.Text.Json
-@attribute [Authorize(Roles = "SuperAdmin,MD,SupportManager,ProjectManager,ClientAdmin,ClientUser")]
+@attribute [Authorize]
 @inject ApiService BackendApi
 @inject AuthenticationStateProvider AuthStateProvider
 @inject NavigationManager NavigationManager
+@inject TaskJobService JobService
 
 <PageTitle>Project Management - SupportHub</PageTitle>
 
+<PermissionGuard ModuleKey="PROJECTS" OnPermissionLoaded="p => pagePerm = p">
 <div class="custom-card p-3 p-md-4 h-100" style="max-width: 100%; overflow-x: hidden;">
     <div class="d-flex flex-column flex-sm-row justify-content-between align-items-start align-items-sm-center mb-4 border-bottom pb-3 gap-2">
         <div>
@@ -504,8 +506,66 @@
                     </div>
 
                     <div class="mb-3">
-                        <label class="form-label small fw-semibold text-muted">Task Name / Title</label>
-                        <input type="text" class="form-control" placeholder="Describe task requirement..." @bind="newTaskTitle" />
+                        <div class="d-flex justify-content-between align-items-center mb-1">
+                            <label class="form-label small fw-semibold text-muted mb-0">
+                                Predefined Job
+                                @if (!string.IsNullOrEmpty(quickTaskTicketCategory))
+                                {
+                                    <span class="badge bg-info-subtle text-dark border ms-1" style="font-size: 0.68rem;">Category: @quickTaskTicketCategory</span>
+                                }
+                            </label>
+                            <div class="form-check form-check-inline m-0">
+                                <input class="form-check-input" type="checkbox" id="chkQuickAllJobCats" checked="@showAllQuickJobCategories" @onchange="ToggleQuickAllJobCategories" />
+                                <label class="form-check-label small text-muted" for="chkQuickAllJobCats" style="font-size: 0.72rem;">All categories</label>
+                            </div>
+                        </div>
+                        <div class="input-group mb-2">
+                            <select class="form-select" value="@selectedQuickJobId" @onchange="OnPredefinedQuickTaskChanged">
+                                <option value="">-- Select Job (@quickTaskJobs.Count available) --</option>
+                                @foreach (var job in quickTaskJobs)
+                                {
+                                    <option value="@job.JobId">[@job.JobId] @job.JobTitle (@job.TicketCategory)</option>
+                                }
+                                <option value="__CUSTOM__">Other / Custom Task (Write Manually)</option>
+                            </select>
+                            <button type="button" class="btn btn-outline-primary" title="Create New Predefined Job" @onclick="ToggleQuickAddJobForm">
+                                <i class="bi @(showQuickAddJobForm ? "bi-x-lg" : "bi-plus-lg")"></i>
+                            </button>
+                        </div>
+
+                        @if (showQuickAddJobForm)
+                        {
+                            <div class="card border-primary bg-light p-2 mb-2">
+                                <div class="small fw-bold text-primary mb-2"><i class="bi bi-briefcase-fill me-1"></i>Create New Job in Master Table</div>
+                                <div class="row g-2">
+                                    <div class="col-12">
+                                        <input type="text" class="form-control form-control-sm" @bind="quickNewJobTitle" placeholder="New job title (e.g. API Rate Limit Fix)" maxlength="200" />
+                                    </div>
+                                    <div class="col-8">
+                                        <select class="form-select form-select-sm" @bind="quickNewJobCategory">
+                                            <option value="ALL">All Categories (Universal)</option>
+                                            @foreach (var cat in TaskJobService.TicketCategories)
+                                            {
+                                                <option value="@cat">@cat</option>
+                                            }
+                                        </select>
+                                    </div>
+                                    <div class="col-4">
+                                        <button type="button" class="btn btn-primary btn-sm w-100 fw-semibold" @onclick="CreateQuickJobAsync" disabled="@isCreatingQuickJob">
+                                            @if (isCreatingQuickJob) { <span class="spinner-border spinner-border-sm me-1"></span> }
+                                            Save Job
+                                        </button>
+                                    </div>
+                                </div>
+                                @if (!string.IsNullOrEmpty(quickAddJobMsg))
+                                {
+                                    <div class="small text-danger mt-1">@quickAddJobMsg</div>
+                                }
+                            </div>
+                        }
+
+                        <label class="form-label small fw-semibold text-muted">Task Name / Title <span class="text-danger">*</span></label>
+                        <input type="text" class="form-control" placeholder="Select a job above or type custom task title..." @bind="newTaskTitle" />
                     </div>
 
                     <div class="mb-4">
@@ -552,8 +612,19 @@
         </div>
     </div>
 }
+</PermissionGuard>
 
 @code {
+    private EffectivePermission pagePerm = EffectivePermission.None();
+    private List<TaskJobItem> quickTaskJobs = new();
+    private string selectedQuickJobId = "";
+    private string quickTaskTicketCategory = "";
+    private bool showAllQuickJobCategories = false;
+    private bool showQuickAddJobForm = false;
+    private string quickNewJobTitle = "";
+    private string quickNewJobCategory = "General";
+    private bool isCreatingQuickJob = false;
+    private string quickAddJobMsg = "";
     private List<JsonElement> projectList = new();
     private List<JsonElement> tenantList = new();
     private List<JsonElement> userList = new();
@@ -668,9 +739,77 @@
         userId = user.FindFirst(ClaimTypes.NameIdentifier)?.Value ?? user.FindFirst("nameid")?.Value ?? "";
         isAdmin = role == "SuperAdmin" || role == "MD";
 
+        quickTaskJobs = await JobService.GetJobsAsync(BackendApi, null, includeAllCategories: true);
         await LoadTenants();
         await LoadProjects();
         await LoadUsers();
+    }
+
+    private async Task ReloadQuickJobsAsync()
+    {
+        quickTaskJobs = await JobService.GetJobsAsync(BackendApi, quickTaskTicketCategory, showAllQuickJobCategories);
+    }
+
+    private async Task ToggleQuickAllJobCategories(ChangeEventArgs e)
+    {
+        showAllQuickJobCategories = e.Value is bool b ? b : string.Equals(e.Value?.ToString(), "true", StringComparison.OrdinalIgnoreCase);
+        await ReloadQuickJobsAsync();
+    }
+
+    private void ToggleQuickAddJobForm()
+    {
+        showQuickAddJobForm = !showQuickAddJobForm;
+        quickAddJobMsg = "";
+        if (showQuickAddJobForm)
+        {
+            quickNewJobTitle = "";
+            quickNewJobCategory = string.IsNullOrWhiteSpace(quickTaskTicketCategory) ? "General" : quickTaskTicketCategory;
+        }
+    }
+
+    private async Task CreateQuickJobAsync()
+    {
+        quickAddJobMsg = "";
+        isCreatingQuickJob = true;
+        try
+        {
+            var (ok, msg, created) = await JobService.CreateJobAsync(BackendApi, quickNewJobTitle, quickNewJobCategory, userId);
+            if (!ok || created == null)
+            {
+                quickAddJobMsg = msg;
+                return;
+            }
+
+            await ReloadQuickJobsAsync();
+            selectedQuickJobId = created.JobId;
+            newTaskTitle = created.JobTitle;
+            showQuickAddJobForm = false;
+            quickNewJobTitle = "";
+        }
+        finally
+        {
+            isCreatingQuickJob = false;
+        }
+    }
+
+    private void OnPredefinedQuickTaskChanged(ChangeEventArgs e)
+    {
+        var val = e.Value?.ToString() ?? "";
+        if (val == "__CUSTOM__")
+        {
+            selectedQuickJobId = "";
+            newTaskTitle = "";
+        }
+        else if (!string.IsNullOrWhiteSpace(val))
+        {
+            selectedQuickJobId = val;
+            var job = quickTaskJobs.FirstOrDefault(j => string.Equals(j.JobId, val, StringComparison.OrdinalIgnoreCase));
+            if (job != null) newTaskTitle = job.JobTitle;
+        }
+        else
+        {
+            selectedQuickJobId = "";
+        }
     }
 
     private async Task LoadTenants()
@@ -1160,6 +1299,11 @@
         var tProjName = GetPropString(ticket, "project_name", "ProjectName");
         var tModId = GetPropString(ticket, "module_id", "ModuleId");
         var tModName = GetPropString(ticket, "module_name", "ModuleName");
+        quickTaskTicketCategory = GetPropString(ticket, "category", "Category", "ticket_category", "TicketCategory");
+        if (string.IsNullOrEmpty(quickTaskTicketCategory)) quickTaskTicketCategory = "General";
+        selectedQuickJobId = "";
+        showQuickAddJobForm = false;
+        await ReloadQuickJobsAsync();
 
         var explicitProjectMemberIds = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         var explicitUserModuleMap = new Dictionary<string, HashSet<string>>(StringComparer.OrdinalIgnoreCase);
@@ -1230,7 +1374,9 @@
             parm02 = newTaskTitle,
             parm03 = newTaskAssigneeId,
             parm04 = userId,
-            parm05 = role
+            parm05 = role,
+            parm06 = selectedQuickJobId,
+            Desc01 = selectedQuickJobId
         };
         var res = await BackendApi.FetchDataAsync(payload);
         isSubmittingTask = false;
@@ -1248,6 +1394,9 @@
             newTaskTitle = "";
             taskTicketNumber = "";
             newTaskAssigneeId = "";
+            selectedQuickJobId = "";
+            quickTaskTicketCategory = "";
+            showQuickAddJobForm = false;
             quickTaskEligibleUsers.Clear();
             await LoadProjects(); // refresh dynamic task counts
         }

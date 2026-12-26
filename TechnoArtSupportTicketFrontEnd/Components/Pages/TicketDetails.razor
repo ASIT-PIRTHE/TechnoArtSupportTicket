@@ -7,6 +7,7 @@
 @inject ApiService BackendApi
 @inject NavigationManager NavigationManager
 @inject AuthenticationStateProvider AuthStateProvider
+@inject TaskJobService JobService
 
 <PageTitle>Ticket @TicketNumber - SupportHub</PageTitle>
 
@@ -30,6 +31,8 @@ else
     var projectName = GetPropString(ticketData, "project_name", "ProjectName");
     if (string.IsNullOrEmpty(projectName)) projectName = "—";
     var headerMod = GetPropString(ticketData, "module_name", "ModuleName");
+    var ticketCategory = GetPropString(ticketData, "category", "Category", "ticket_category", "TicketCategory");
+    if (string.IsNullOrEmpty(ticketCategory)) ticketCategory = "General";
     var assignedToName = GetPropString(ticketData, "assigned_to_name", "AssignedToName");
     if (string.IsNullOrEmpty(assignedToName)) assignedToName = "Unassigned";
     var createdByName = GetPropString(ticketData, "created_by_name", "CreatedByName");
@@ -59,6 +62,7 @@ else
                             <span class="badge border border-secondary text-dark bg-light px-2 py-1">@status</span>
                             <span class="priority-badge @pClass">@priority</span>
                             <span class="text-muted small fw-semibold ms-2">@TicketNumber</span>
+                            <span class="badge bg-info-subtle text-dark border"><i class="bi bi-tags me-1"></i>@ticketCategory</span>
                             @if (!string.IsNullOrEmpty(headerMod))
                             {
                                 <span class="badge bg-primary-subtle text-primary border"><i class="bi bi-diagram-3 me-1"></i>@headerMod</span>
@@ -310,7 +314,53 @@ else
                             <h6 class="fw-bold text-primary small mb-3">Assign New Task</h6>
                             <div class="mb-2">
                                 <label class="form-label small fw-semibold text-muted">Task Name</label>
-                                <input type="text" class="form-control form-control-sm" @bind="newTaskName" placeholder="What needs to be done?" />
+                                <div class="d-flex justify-content-between align-items-center mb-1">
+                                    <span class="small text-muted">
+                                        Category: <span class="badge bg-info-subtle text-dark border">@ticketCategory</span>
+                                    </span>
+                                    <div class="form-check form-check-inline m-0">
+                                        <input class="form-check-input" type="checkbox" id="chkAllJobCats" checked="@showAllJobCategories" @onchange="ToggleAllJobCategories" />
+                                        <label class="form-check-label small text-muted" for="chkAllJobCats" style="font-size:0.72rem;">All categories</label>
+                                    </div>
+                                </div>
+                                <div class="input-group input-group-sm mb-2">
+                                    <select class="form-select form-select-sm" value="@selectedJobId" @onchange="OnPredefinedTaskChanged">
+                                        <option value="">-- Select Job (@availableJobs.Count matched) --</option>
+                                        @foreach (var job in availableJobs)
+                                        {
+                                            <option value="@job.JobId">[@job.JobId] @job.JobTitle (@job.TicketCategory)</option>
+                                        }
+                                        <option value="__CUSTOM__">Other / Custom Task (Write Manually)</option>
+                                    </select>
+                                    <button type="button" class="btn btn-outline-primary" title="Create New Predefined Job" @onclick="ToggleAddJobForm">
+                                        <i class="bi @(showAddJobForm ? "bi-x-lg" : "bi-plus-lg")"></i>
+                                    </button>
+                                </div>
+                                @if (showAddJobForm)
+                                {
+                                    <div class="card border-primary bg-white p-2 mb-2 shadow-sm">
+                                        <div class="small fw-bold text-primary mb-1"><i class="bi bi-briefcase-fill me-1"></i>New Job (Master List)</div>
+                                        <input type="text" class="form-control form-control-sm mb-1" @bind="newJobTitle" placeholder="Enter new job title..." maxlength="200" />
+                                        <div class="d-flex gap-1">
+                                            <select class="form-select form-select-sm" @bind="newJobCategory">
+                                                <option value="ALL">All Categories</option>
+                                                @foreach (var cat in TaskJobService.TicketCategories)
+                                                {
+                                                    <option value="@cat">@cat</option>
+                                                }
+                                            </select>
+                                            <button type="button" class="btn btn-primary btn-sm text-nowrap fw-semibold" @onclick="CreateNewJobAsync" disabled="@isCreatingJob">
+                                                @if (isCreatingJob) { <span class="spinner-border spinner-border-sm me-1"></span> }
+                                                Save
+                                            </button>
+                                        </div>
+                                        @if (!string.IsNullOrEmpty(addJobMessage))
+                                        {
+                                            <div class="small @(addJobIsError ? "text-danger" : "text-success") mt-1">@addJobMessage</div>
+                                        }
+                                    </div>
+                                }
+                                <input type="text" class="form-control form-control-sm" @bind="newTaskName" placeholder="Select a job above or type custom task..." />
                             </div>
                             <div class="mb-3">
                                 <label class="form-label small fw-semibold text-muted">Assign To (Permitted Members Only)</label>
@@ -365,7 +415,14 @@ else
                         <div class="card shadow-sm border-0 mb-3 border-start border-4 @(tStat == "COMPLETED" ? "border-success" : "border-primary") bg-light">
                             <div class="card-body p-3">
                                 <div class="d-flex justify-content-between align-items-start mb-2">
-                                    <span class="badge bg-white text-dark border small">@tId</span>
+                                    <div>
+                                        <span class="badge bg-white text-dark border small">@tId</span>
+                                        @{ var tJobId = GetPropString(task, "job_id", "JobId"); }
+                                        @if (!string.IsNullOrEmpty(tJobId))
+                                        {
+                                            <span class="badge bg-info-subtle text-dark border ms-1 small" title="Linked Predefined Job"><i class="bi bi-briefcase me-1"></i>@tJobId</span>
+                                        }
+                                    </div>
                                     <span class="badge @statColor rounded-pill small">@tStat</span>
                                 </div>
                                 <a href="/task/@tId" class="text-decoration-none fw-semibold text-dark small d-block mb-1">@tName</a>
@@ -404,6 +461,15 @@ else
     private bool isAssignTaskMode = false;
     private bool isSubmittingTask = false;
     private string newTaskName = "";
+    private string selectedJobId = "";
+    private List<TaskJobItem> availableJobs = new();
+    private bool showAllJobCategories = false;
+    private bool showAddJobForm = false;
+    private string newJobTitle = "";
+    private string newJobCategory = "General";
+    private bool isCreatingJob = false;
+    private string addJobMessage = "";
+    private bool addJobIsError = false;
     private string newTaskAssignee = "";
 
     private bool showReassignPm = false;
@@ -460,6 +526,13 @@ else
     private async Task ToggleTaskForm()
     {
         isAssignTaskMode = !isAssignTaskMode;
+        if (isAssignTaskMode)
+        {
+            selectedJobId = "";
+            showAddJobForm = false;
+            addJobMessage = "";
+            await LoadJobsForCurrentTicketAsync();
+        }
         if (isAssignTaskMode && teamMembers.Count == 0)
         {
             await LoadTeamMembers();
@@ -656,6 +729,81 @@ else
         await LoadTeamMembers();
     }
 
+    private string GetCurrentTicketCategory()
+    {
+        var cat = GetPropString(ticketData, "category", "Category", "ticket_category", "TicketCategory");
+        return string.IsNullOrWhiteSpace(cat) ? "General" : cat;
+    }
+
+    private async Task LoadJobsForCurrentTicketAsync()
+    {
+        availableJobs = await JobService.GetJobsAsync(BackendApi, GetCurrentTicketCategory(), showAllJobCategories);
+    }
+
+    private async Task ToggleAllJobCategories(ChangeEventArgs e)
+    {
+        showAllJobCategories = e.Value is bool b ? b : string.Equals(e.Value?.ToString(), "true", StringComparison.OrdinalIgnoreCase);
+        await LoadJobsForCurrentTicketAsync();
+    }
+
+    private void ToggleAddJobForm()
+    {
+        showAddJobForm = !showAddJobForm;
+        addJobMessage = "";
+        if (showAddJobForm)
+        {
+            newJobTitle = "";
+            newJobCategory = GetCurrentTicketCategory();
+        }
+    }
+
+    private async Task CreateNewJobAsync()
+    {
+        addJobMessage = "";
+        addJobIsError = false;
+        isCreatingJob = true;
+        try
+        {
+            var (ok, msg, created) = await JobService.CreateJobAsync(BackendApi, newJobTitle, newJobCategory, userId);
+            if (!ok || created == null)
+            {
+                addJobIsError = true;
+                addJobMessage = msg;
+                return;
+            }
+
+            await LoadJobsForCurrentTicketAsync();
+            selectedJobId = created.JobId;
+            newTaskName = created.JobTitle;
+            showAddJobForm = false;
+            newJobTitle = "";
+        }
+        finally
+        {
+            isCreatingJob = false;
+        }
+    }
+
+    private void OnPredefinedTaskChanged(ChangeEventArgs e)
+    {
+        var val = e.Value?.ToString() ?? "";
+        if (val == "__CUSTOM__")
+        {
+            selectedJobId = "";
+            newTaskName = "";
+        }
+        else if (!string.IsNullOrWhiteSpace(val))
+        {
+            selectedJobId = val;
+            var job = availableJobs.FirstOrDefault(j => string.Equals(j.JobId, val, StringComparison.OrdinalIgnoreCase));
+            if (job != null) newTaskName = job.JobTitle;
+        }
+        else
+        {
+            selectedJobId = "";
+        }
+    }
+
     private async Task CreateTask()
     {
         taskErrorMessage = "";
@@ -682,7 +830,9 @@ else
             parm05 = role,
             parm01 = TicketNumber,
             parm02 = newTaskName,
-            parm03 = newTaskAssignee
+            parm03 = newTaskAssignee,
+            parm06 = selectedJobId,
+            Desc01 = selectedJobId
         };
 
         var result = await BackendApi.FetchDataAsync(payload);
@@ -708,6 +858,8 @@ else
         {
             newTaskName = "";
             newTaskAssignee = "";
+            selectedJobId = "";
+            showAddJobForm = false;
             isAssignTaskMode = false;
             await LoadData();
         }

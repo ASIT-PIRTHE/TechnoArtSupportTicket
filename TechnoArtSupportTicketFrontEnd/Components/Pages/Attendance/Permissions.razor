@@ -2,11 +2,14 @@
 @using Microsoft.AspNetCore.Components.Authorization
 @using TechnoArtSupportTicketFrontEnd.Services
 @using System.Text.Json
-@attribute [Authorize(Roles = "SuperAdmin,MD")]
+@attribute [Authorize]
 @inject ApiService BackendApi
+@inject PagePermissionService PermissionService
+@inject PasswordSecurityService PasswordSecurity
 
-<PageTitle>Dynamic Roles & Menu Permissions - TechnoArt</PageTitle>
+<PageTitle>Dynamic Roles &amp; Menu Permissions - TechnoArt</PageTitle>
 
+<PermissionGuard ModuleKey="PERMISSIONS">
 <div class="container-fluid py-2 py-md-4 px-2 px-md-3" style="max-width: 100%; overflow-x: hidden;">
     <!-- Header -->
     <div class="d-flex flex-column flex-sm-row justify-content-between align-items-start align-items-sm-center mb-4 gap-3">
@@ -225,6 +228,7 @@
         </div>
     }
 </div>
+</PermissionGuard>
 
 @code {
     private string activeScope = "ROLE"; // "ROLE" or "USER"
@@ -239,9 +243,9 @@
     private string currentRoleTitle = "Super Admin";
 
     // User state
-    private string selectedUserId = "1";
-    private string currentUserName = "Shuvo TAS";
-    private string currentUserRole = "TeamMember";
+    private string selectedUserId = "";
+    private string currentUserName = "";
+    private string currentUserRole = "";
     private string userSearchQuery = "";
     private string adminOverridePassword = "";
 
@@ -280,15 +284,15 @@
 
     private List<RoleItem> roleList = new()
     {
-        new RoleItem { Key = "SuperAdmin", DisplayName = "Super Admin", Description = "Full unrestricted system controller", AssignedUsersCount = 2 },
-        new RoleItem { Key = "MD", DisplayName = "Managing Director", Description = "Executive oversight and KPI reports", AssignedUsersCount = 1 },
-        new RoleItem { Key = "SupportManager", DisplayName = "Support Manager", Description = "Ticket dispatch & attendance approvals", AssignedUsersCount = 4 },
-        new RoleItem { Key = "ProjectManager", DisplayName = "Project Manager", Description = "Project tracking & team roster", AssignedUsersCount = 3 },
-        new RoleItem { Key = "TeamMember", DisplayName = "Team Member (Engineer / Staff)", Description = "Terminal check-in & task handling", AssignedUsersCount = 24 },
-        new RoleItem { Key = "HRManager", DisplayName = "HR Manager", Description = "Attendance verification, leaves & letters", AssignedUsersCount = 2 },
-        new RoleItem { Key = "AccountsOfficer", DisplayName = "Accounts Officer", Description = "Payroll sheets & salary disbursements", AssignedUsersCount = 2 },
-        new RoleItem { Key = "ClientAdmin", DisplayName = "Client Organization Admin", Description = "Tenant company portal admin", AssignedUsersCount = 5 },
-        new RoleItem { Key = "ClientUser", DisplayName = "Client End User", Description = "Support ticket submissions", AssignedUsersCount = 18 }
+        new RoleItem { Key = "SuperAdmin", DisplayName = "Super Admin", Description = "Full unrestricted system controller", AssignedUsersCount = 0 },
+        new RoleItem { Key = "MD", DisplayName = "Managing Director", Description = "Executive oversight and KPI reports", AssignedUsersCount = 0 },
+        new RoleItem { Key = "SupportManager", DisplayName = "Support Manager", Description = "Ticket dispatch & attendance approvals", AssignedUsersCount = 0 },
+        new RoleItem { Key = "ProjectManager", DisplayName = "Project Manager", Description = "Project tracking & team roster", AssignedUsersCount = 0 },
+        new RoleItem { Key = "TeamMember", DisplayName = "Team Member (Engineer / Staff)", Description = "Terminal check-in & task handling", AssignedUsersCount = 0 },
+        new RoleItem { Key = "HRManager", DisplayName = "HR Manager", Description = "Attendance verification, leaves & letters", AssignedUsersCount = 0 },
+        new RoleItem { Key = "AccountsOfficer", DisplayName = "Accounts Officer", Description = "Payroll sheets & salary disbursements", AssignedUsersCount = 0 },
+        new RoleItem { Key = "ClientAdmin", DisplayName = "Client Organization Admin", Description = "Tenant company portal admin", AssignedUsersCount = 0 },
+        new RoleItem { Key = "ClientUser", DisplayName = "Client End User", Description = "Support ticket submissions", AssignedUsersCount = 0 }
     };
 
     private List<UserItem> userList = new();
@@ -304,8 +308,50 @@
     protected override async Task OnInitializedAsync()
     {
         LoadDefaultMatrixForRole(selectedRoleKey);
+        await LoadDynamicRoles();
         await LoadUsers();
+        RecalculateRoleUserCounts();
         await LoadSavedPermissionsForRole(selectedRoleKey);
+    }
+
+    private async Task LoadDynamicRoles()
+    {
+        try
+        {
+            var res = await BackendApi.FetchDataAsync(new APIDataAccParms
+            {
+                ProcName = "sp_permission_operations",
+                ProcID = "GET_ROLES"
+            });
+            if (res.HasValue)
+            {
+                PermissionHelper.ExtractObjects(res.Value, el =>
+                {
+                    var key = PermissionHelper.GetString(el, "Key", "key_name", "RoleKey", "role_key");
+                    var disp = PermissionHelper.GetString(el, "DisplayName", "display_name", "Name", "name");
+                    var desc = PermissionHelper.GetString(el, "Description", "description");
+                    if (!string.IsNullOrEmpty(key) && !roleList.Any(r => r.Key.Equals(key, StringComparison.OrdinalIgnoreCase)))
+                    {
+                        roleList.Add(new RoleItem
+                        {
+                            Key = key,
+                            DisplayName = string.IsNullOrEmpty(disp) ? key : disp,
+                            Description = string.IsNullOrEmpty(desc) ? "Custom dynamic role" : desc,
+                            AssignedUsersCount = 0
+                        });
+                    }
+                });
+            }
+        }
+        catch { }
+    }
+
+    private void RecalculateRoleUserCounts()
+    {
+        foreach (var r in roleList)
+        {
+            r.AssignedUsersCount = userList.Count(u => string.Equals(u.Role, r.Key, StringComparison.OrdinalIgnoreCase));
+        }
     }
 
     private async Task LoadUsers()
@@ -475,8 +521,12 @@
             new ModulePermissionEntry { ModuleKey = "DASHBOARD", ModuleName = "Executive Command Dashboard", Description = "Live support metrics, uptime gauges, and active agents", Icon = "bi-grid-1x2", CanView = true, CanEdit = isSuper, CanDelete = false, CanApprove = false },
             new ModulePermissionEntry { ModuleKey = "CLIENTS", ModuleName = "Clients & Tenants", Description = "Tenant company management and client organizations", Icon = "bi-building", CanView = isSuper, CanEdit = isSuper, CanDelete = isSuper, CanApprove = isSuper },
             new ModulePermissionEntry { ModuleKey = "USERS", ModuleName = "User Management & Employees", Description = "Manage internal staff, project rosters, and client users", Icon = "bi-people", CanView = (isSuper || isManager || roleKey == "ProjectManager"), CanEdit = (isSuper || isManager), CanDelete = isSuper, CanApprove = isSuper },
+            new ModulePermissionEntry { ModuleKey = "COMPANY_USERS", ModuleName = "Client Company Users", Description = "Client Admin management of own organization accounts", Icon = "bi-people-fill", CanView = (isSuper || roleKey == "ClientAdmin"), CanEdit = (isSuper || roleKey == "ClientAdmin"), CanDelete = isSuper, CanApprove = isSuper },
             new ModulePermissionEntry { ModuleKey = "PROJECTS", ModuleName = "Projects & Modules", Description = "Projects, software modules (HRM, Payroll, CPF), and teams", Icon = "bi-kanban", CanView = (isSuper || isManager || roleKey == "ProjectManager" || roleKey == "ClientAdmin" || roleKey == "ClientUser"), CanEdit = (isSuper || roleKey == "ProjectManager"), CanDelete = isSuper, CanApprove = isSuper },
-            new ModulePermissionEntry { ModuleKey = "TICKETS", ModuleName = "Support Desk & Ticket Queue", Description = "Raise, assign, reply, and resolve client tickets", Icon = "bi-inboxes", CanView = true, CanEdit = true, CanDelete = isSuper, CanApprove = (isSuper || isManager) },
+            new ModulePermissionEntry { ModuleKey = "TICKETS", ModuleName = "Support Desk & Ticket Queue", Description = "Raise, assign, reply, and resolve client tickets", Icon = "bi-inboxes", CanView = (isSuper || roleKey == "SupportManager" || roleKey == "ProjectManager"), CanEdit = (isSuper || roleKey == "SupportManager" || roleKey == "ProjectManager"), CanDelete = isSuper, CanApprove = (isSuper || isManager) },
+            new ModulePermissionEntry { ModuleKey = "RAISE_TICKET", ModuleName = "Raise a Support Ticket", Description = "Submit new support tickets under permitted projects/modules", Icon = "bi-ticket-plus", CanView = true, CanEdit = true, CanDelete = false, CanApprove = false },
+            new ModulePermissionEntry { ModuleKey = "MY_TICKETS", ModuleName = "My Tickets", Description = "View tickets raised by or assigned to the logged-in user", Icon = "bi-ticket", CanView = true, CanEdit = true, CanDelete = false, CanApprove = false },
+            new ModulePermissionEntry { ModuleKey = "MY_TASKS", ModuleName = "My Tasks & Worklogs", Description = "Execute assigned ticket sub-tasks and log engineering hours", Icon = "bi-list-task", CanView = (roleKey != "ClientAdmin" && roleKey != "ClientUser"), CanEdit = (roleKey != "ClientAdmin" && roleKey != "ClientUser"), CanDelete = false, CanApprove = false },
             new ModulePermissionEntry { ModuleKey = "TEAM_WORKLOAD", ModuleName = "Team Workload & Assignments", Description = "Active workload, task distribution, and agent capacity", Icon = "bi-person-lines-fill", CanView = (isSuper || isManager || roleKey == "ProjectManager"), CanEdit = (isSuper || roleKey == "ProjectManager"), CanDelete = isSuper, CanApprove = isSuper },
             new ModulePermissionEntry { ModuleKey = "ATTENDANCE_TERMINAL", ModuleName = "Attendance Clock-In Terminal", Description = "GPS Geolocation verified In/Out punch and WFH mode", Icon = "bi-fingerprint", CanView = true, CanEdit = true, CanDelete = false, CanApprove = false },
             new ModulePermissionEntry { ModuleKey = "ATTENDANCE_APPROVALS", ModuleName = "Attendance Dual HR Approvals", Description = "Review and approve employee In-Time and Out-Time punches", Icon = "bi-calendar-check", CanView = (isSuper || isManager), CanEdit = (isSuper || isManager), CanDelete = isSuper, CanApprove = (isSuper || isManager) },
@@ -585,6 +635,7 @@
             };
 
             await BackendApi.FetchDataAsync(req);
+            PermissionService.InvalidateCache();
             statusMessage = $"Permissions for {(activeScope == "ROLE" ? currentRoleTitle : currentUserName)} successfully updated!";
             isSuccess = true;
         }
@@ -611,15 +662,31 @@
         isUpdatingPassword = true;
         try
         {
+            DualPasswordHash? dualPwd = null;
+            string pwdPrimary = adminOverridePassword;
+            string pwdSha512 = PasswordSecurityService.ComputeSha512Hex(adminOverridePassword);
+            if (PasswordSecurity.EncryptPasswordsOnClient)
+            {
+                dualPwd = PasswordSecurity.HashPasswordDual(adminOverridePassword);
+                pwdPrimary = dualPwd.Value.Sha512Hash;
+                pwdSha512 = dualPwd.Value.Sha512Hash;
+            }
+
             var req = new APIDataAccParms
             {
                 ProcName = "sp_user_operations",
                 ProcID = "ADMIN_RESET_PASSWORD",
                 parm01 = selectedUserId,
-                parm02 = adminOverridePassword
+                parm02 = pwdPrimary,
+                parm03 = pwdSha512,
+                Desc03 = pwdSha512
             };
 
             await BackendApi.FetchDataAsync(req);
+            if (dualPwd.HasValue)
+            {
+                await PasswordSecurityService.SyncDualPasswordToDbAsync(BackendApi, selectedUserId, dualPwd.Value);
+            }
             statusMessage = $"Password for {currentUserName} has been successfully updated!";
             isSuccess = true;
             adminOverridePassword = "";

@@ -36,9 +36,14 @@ builder.Services.AddCors(options =>
 
 builder.Services.AddMudServices();
 
-// QR Auth & SMTP Email Services
+// QR Auth, SMTP Email, Multi-Shift & Permission Services
 builder.Services.AddSingleton<TechnoArtSupportTicketFrontEnd.Services.IQrAuthService, TechnoArtSupportTicketFrontEnd.Services.QrAuthService>();
+builder.Services.AddSingleton<TechnoArtSupportTicketFrontEnd.Services.OfficeShiftService>();
+builder.Services.AddSingleton<TechnoArtSupportTicketFrontEnd.Services.TaskJobService>();
+builder.Services.AddSingleton<TechnoArtSupportTicketFrontEnd.Services.PasswordSecurityService>();
+builder.Services.AddSingleton<TechnoArtSupportTicketFrontEnd.Services.LoginRateLimiterService>();
 builder.Services.AddScoped<TechnoArtSupportTicketFrontEnd.Services.IEmailService, TechnoArtSupportTicketFrontEnd.Services.EmailService>();
+builder.Services.AddScoped<TechnoArtSupportTicketFrontEnd.Services.PagePermissionService>();
 
 // FIX FOR BLAZOR LOGOUT ON REFRESH & APP RESTART: Persist Encryption Keys
 builder.Services.AddDataProtection()

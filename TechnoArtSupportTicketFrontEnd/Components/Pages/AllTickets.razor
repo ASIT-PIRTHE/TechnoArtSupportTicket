@@ -3,13 +3,14 @@
 @using System.Security.Claims
 @using TechnoArtSupportTicketFrontEnd.Services
 @using System.Text.Json
-@attribute [Authorize(Roles = "SuperAdmin,MD,SupportManager,ProjectManager")]
+@attribute [Authorize]
 @inject ApiService BackendApi
 @inject AuthenticationStateProvider AuthStateProvider
 @inject NavigationManager NavigationManager
 
 <PageTitle>Ticket Queue</PageTitle>
 
+<PermissionGuard ModuleKey="TICKETS">
 <div class="custom-card p-3 p-md-4 h-100" style="max-width: 100%; overflow-x: hidden;">
     <div class="d-flex justify-content-between align-items-center mb-4 border-bottom pb-3 flex-wrap gap-2">
         <h5 class="fw-bold m-0"><i class="bi bi-inboxes text-primary me-2"></i> Queue Master — All Tickets</h5>
@@ -173,6 +174,8 @@
         </div>
     }
 </div>
+
+</PermissionGuard>
 
 @code {
     [SupplyParameterFromQuery(Name = "q")]

@@ -14,7 +14,8 @@ using System.Text.Json;
 using System.Threading.RateLimiting;
 using Scalar.AspNetCore;
 using TechnoArtSupprtAPI;
-using TechnoArtSupprtAPI.Middleware; 
+using TechnoArtSupprtAPI.Middleware;
+using TechnoArtSupprtAPI.Services;
 
 var builder = WebApplication.CreateBuilder(new WebApplicationOptions
 {
@@ -269,53 +270,9 @@ var circuitBreakerPolicy = Policy
 
 app.Map("/error", () => Results.Problem("An unexpected error occurred."));
 
-app.MapPost("/api/auth/login", async (LoginRequest req, ProcessAccessAPI api) => {
-    try {
-        var payload = new APIDataAccParms { 
-            ProcID = "GET_USER_LOGIN", 
-            parm01 = req.UserId ?? "", 
-            parm02 = req.Password ?? ""
-        };
-        var dbRes = await api.GetApiResultAsync(payload, false);
-        string jsonResult = dbRes is string s ? s : JsonSerializer.Serialize(dbRes);
-        
-        using var jsonDoc = JsonDocument.Parse(jsonResult);
-        var root = jsonDoc.RootElement;
-        
-        if (root.ValueKind == JsonValueKind.Array)
-        {
-            if (root.GetArrayLength() > 0)
-                root = root[0];
-            else
-                return Results.BadRequest(new { Error = "Invalid username or password" });
-        }
-
-        if (root.ValueKind == JsonValueKind.Object && root.TryGetProperty("success", out var successElement) && successElement.GetBoolean())
-        {
-            var role = root.TryGetProperty("role", out var rp) ? rp.GetString() ?? "ClientUser" : "ClientUser";
-            var username = root.TryGetProperty("username", out var up) ? up.GetString() ?? req.UserId : req.UserId;
-            var userId = root.TryGetProperty("user_id", out var uid) ? uid.GetString() ?? "" : "";
-            var tenantId = root.TryGetProperty("tenant_id", out var tid) ? tid.GetString() ?? "" : "";
-            
-            // Store mobile FCM Token if sent during login
-            if (!string.IsNullOrEmpty(req.FcmToken) && !string.IsNullOrEmpty(userId))
-            {
-                var fcmPayload = new APIDataAccParms { 
-                    ProcID = "REGISTER_FCM_TOKEN", 
-                    parm08 = userId,
-                    parm01 = req.FcmToken 
-                };
-                await api.GetApiResultAsync(fcmPayload, false);
-            }
-
-            var token = ApiConst.CreateTokenForDbUser(userId, username ?? "", role, tenantId);
-            return Results.Ok(new { tokenres = token.tokenstr, role = role, username = username, userId = userId, tenantId = tenantId });
-        }
-        
-        return Results.BadRequest(new { Error = "Database details for debugging", Details = dbRes });
-    }
-    catch (Exception ex) { return Results.Problem(ex.Message); }
-}).AllowAnonymous();
+// SECURE LOGIN: Dual-Hash Verification (BCrypt [PasswordHash] + SHA-512 [Password]) & Auto-Upgrade
+app.MapPost("/api/auth/login", async (LoginRequest req, ProcessAccessAPI api, IConfiguration config) =>
+    await SecureLoginHandler.HandleLoginAsync(req, api, config)).AllowAnonymous();
 
 app.MapPost("/api/Jwt", [EnableRateLimiting("LoginLimit")] (JwtTokenUser model) =>
 {
@@ -351,7 +308,9 @@ async Task<IResult> HandleDbRequest(HttpContext context, ProcessAccessAPI api, I
          paramsObj.ProcID.StartsWith("ASSIGN_", StringComparison.OrdinalIgnoreCase) ||
          paramsObj.ProcID.StartsWith("REMOVE_", StringComparison.OrdinalIgnoreCase) ||
          paramsObj.ProcID.StartsWith("ADD_", StringComparison.OrdinalIgnoreCase) ||
-         paramsObj.ProcID.StartsWith("REGISTER_", StringComparison.OrdinalIgnoreCase));
+         paramsObj.ProcID.StartsWith("REGISTER_", StringComparison.OrdinalIgnoreCase) ||
+         paramsObj.ProcID.StartsWith("UPGRADE_", StringComparison.OrdinalIgnoreCase) ||
+         paramsObj.ProcID.StartsWith("TOGGLE_", StringComparison.OrdinalIgnoreCase));
 
     string cacheKey = $"db_{bodyAsBase64.GetHashCode()}_{compress}";
 
@@ -375,15 +334,26 @@ async Task<IResult> HandleDbRequest(HttpContext context, ProcessAccessAPI api, I
             {
                 return Results.Forbid();
             } 
-            else if (allowedProcedures.Count == 0 && !paramsObj.ProcName.StartsWith("SP_", StringComparison.OrdinalIgnoreCase) && !paramsObj.ProcName.StartsWith("support.SP_", StringComparison.OrdinalIgnoreCase))
+            else if (allowedProcedures.Count == 0
+                     && !paramsObj.ProcName.StartsWith("SP_", StringComparison.OrdinalIgnoreCase)
+                     && !paramsObj.ProcName.StartsWith("support.SP_", StringComparison.OrdinalIgnoreCase)
+                     && !paramsObj.ProcName.StartsWith("dbo.SP_", StringComparison.OrdinalIgnoreCase))
             {
-                return Results.Json(new { Error = "Unsafe or unrecognized procedure prefix. Procedures must start with SP_ or support.SP_ or be added to AllowedProcedures in appsettings." }, statusCode: 403);
+                return Results.Json(new { Error = "Unsafe or unrecognized procedure prefix. Procedures must start with SP_, support.SP_, or dbo.SP_ or be added to AllowedProcedures in appsettings." }, statusCode: 403);
             }
             
-            // Map plain sp_ to support.sp_ to match PostgreSQL Schema
+            // Route dbo-scoped procedures cleanly; map other plain sp_ to support.sp_
             if (!paramsObj.ProcName.Contains("."))
             {
-                paramsObj.ProcName = "support." + paramsObj.ProcName;
+                if (paramsObj.ProcName.Equals("sp_auth_secure_login", StringComparison.OrdinalIgnoreCase)
+                    || paramsObj.ProcName.Equals("sp_job_operations", StringComparison.OrdinalIgnoreCase))
+                {
+                    paramsObj.ProcName = "dbo." + paramsObj.ProcName;
+                }
+                else
+                {
+                    paramsObj.ProcName = "support." + paramsObj.ProcName;
+                }
             }
 
             // High Performance DB lookup bypassing DataSet

@@ -7,6 +7,7 @@
 @inject ApiService BackendApi
 @inject AuthenticationStateProvider AuthStateProvider
 @inject NavigationManager NavigationManager
+@inject PasswordSecurityService PasswordSecurity
 
 <PageTitle>User Settings & Profile - SupportHub</PageTitle>
 
@@ -269,9 +270,17 @@
     {
         statusMessage = null;
 
-        if (!string.IsNullOrEmpty(newPassword) && newPassword != confirmPassword)
+        if (string.IsNullOrWhiteSpace(fullName))
         {
-            statusMessage = "New password and confirm password do not match.";
+            statusMessage = "Full name is required.";
+            statusClass = "danger";
+            return;
+        }
+
+        var pwdCheck = InputValidator.ValidatePassword(newPassword, confirmPassword, required: false, minLength: 6);
+        if (!pwdCheck.IsValid)
+        {
+            statusMessage = pwdCheck.ErrorMessage;
             statusClass = "danger";
             return;
         }
@@ -280,27 +289,56 @@
 
         try
         {
+            DualPasswordHash? dualPwd = null;
+            string pwdPrimary = "";
+            string pwdSha512 = "";
+            if (!string.IsNullOrEmpty(newPassword))
+            {
+                if (PasswordSecurity.EncryptPasswordsOnClient)
+                {
+                    dualPwd = PasswordSecurity.HashPasswordDual(newPassword);
+                    pwdPrimary = dualPwd.Value.Sha512Hash;
+                    pwdSha512 = dualPwd.Value.Sha512Hash;
+                }
+                else
+                {
+                    pwdPrimary = newPassword;
+                    pwdSha512 = PasswordSecurityService.ComputeSha512Hex(newPassword);
+                }
+            }
+
+            // Use UPDATE_USER_PROFILE so tenant/project/module assignments are never overwritten
+            var lookup = !string.IsNullOrWhiteSpace(username) ? username : userId;
             var payload = new APIDataAccParms
             {
                 ComCod = tenantId,
-                ProcID = "UPDATE_USER",
-                parm01 = userId,
-                parm02 = fullName,
-                parm03 = role,
+                ProcName = "sp_ticket_operations",
+                ProcID = "UPDATE_USER_PROFILE",
+                parm01 = lookup,
+                parm02 = fullName.Trim(),
+                parm03 = "",
                 parm04 = "",
-                parm05 = tenantId,
-                parm06 = string.IsNullOrEmpty(newPassword) ? "" : newPassword
+                parm05 = "",
+                parm06 = "",
+                parm07 = pwdPrimary,
+                parm08 = pwdSha512,
+                Desc03 = pwdSha512
             };
 
             var res = await BackendApi.FetchDataAsync(payload);
+            var errMsg = PermissionHelper.ExtractErrorMessage(res);
 
-            if (res.HasValue && res.Value.TryGetProperty("error", out var err) && !string.IsNullOrEmpty(err.GetString()))
+            if (!string.IsNullOrEmpty(errMsg))
             {
-                statusMessage = err.GetString();
+                statusMessage = errMsg;
                 statusClass = "danger";
             }
             else
             {
+                if (dualPwd.HasValue)
+                {
+                    await PasswordSecurityService.SyncDualPasswordToDbAsync(BackendApi, lookup, dualPwd.Value);
+                }
                 statusMessage = "Profile settings updated successfully!";
                 statusClass = "success";
                 newPassword = "";

@@ -1,7 +1,7 @@
 @page "/admin/employees/{Id}/appointment-letter"
 @page "/attendance/appointment-letter/{Id}"
 @page "/attendance/appointment-letter"
-@attribute [Authorize(Roles = "SuperAdmin,MD,HRManager,SupportManager,ProjectManager,ClientAdmin")]
+@attribute [Authorize]
 @using Microsoft.AspNetCore.Components.Authorization
 @using TechnoArtSupportTicketFrontEnd.Services
 @using System.Text.Json
@@ -10,6 +10,7 @@
 
 <PageTitle>Employment Appointment Letter - @candidateName</PageTitle>
 
+<PermissionGuard ModuleKey="USERS">
 <div class="container py-4 no-print">
     <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
         <div>
@@ -71,7 +72,7 @@ else
                     </div>
                     <div class="col-md-4">
                         <label class="form-label small fw-semibold">Monthly Gross Salary (BDT)</label>
-                        <input type="number" class="form-control" @bind="monthlySalary" />
+                        <input type="number" class="form-control" min="0" step="any" @bind="monthlySalary" />
                     </div>
                     <div class="col-md-4">
                         <label class="form-label small fw-semibold">Joining Effective Date</label>
@@ -207,6 +208,7 @@ else
         </div>
     </div>
 }
+</PermissionGuard>
 
 <style>
     .appointment-sheet {
@@ -245,17 +247,17 @@ else
     private bool isLoading = true;
     private bool isEditMode = false;
 
-    private string refNumber = "TAS/HR/APP/2026/089";
+    private string refNumber = "";
     private DateTime? letterDate = DateTime.Today;
-    private string candidateName = "Candidate Name";
-    private string candidateAddress = "House 12, Road 4, Dhanmondi, Dhaka";
-    private string designation = "Software Engineer";
-    private string department = "Engineering & Software Architecture";
-    private decimal monthlySalary = 65000;
-    private DateTime? joiningDate = DateTime.Today;
+    private string candidateName = "";
+    private string candidateAddress = "";
+    private string designation = "";
+    private string department = "";
+    private decimal monthlySalary = 0;
+    private DateTime? joiningDate = null;
     private string probationPeriod = "6 (Six) Months";
-    private string signatoryName = "Tanvir Ahmed";
-    private string signatoryTitle = "Managing Director & CEO";
+    private string signatoryName = "Authorized Signatory";
+    private string signatoryTitle = "Managing Director";
 
     private string termsBody = 
         "1. Duties & Responsibilities: You shall faithfully and diligently perform your assigned software development and project management tasks.\n" +
@@ -302,7 +304,7 @@ else
                             var ucode = GetStr(el, "employee_code", "username");
                             if (string.Equals(uid, Id, StringComparison.OrdinalIgnoreCase) ||
                                 string.Equals(ucode, Id, StringComparison.OrdinalIgnoreCase) ||
-                                (candidateName == "Candidate Name" && !string.IsNullOrEmpty(uid)))
+                                (string.IsNullOrEmpty(candidateName) && !string.IsNullOrEmpty(uid)))
                             {
                                 var n = GetStr(el, "full_name", "name");
                                 if (!string.IsNullOrEmpty(n)) candidateName = n;

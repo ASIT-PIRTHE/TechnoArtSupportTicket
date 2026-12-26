@@ -2,12 +2,13 @@
 @using Microsoft.AspNetCore.Components.Authorization
 @using TechnoArtSupportTicketFrontEnd.Services
 @using System.Text.Json
-@attribute [Authorize(Roles = "SuperAdmin,Admin,MD,HRManager,SupportManager,AccountsOfficer")]
+@attribute [Authorize]
 @inject ApiService BackendApi
 @inject IJSRuntime JS
 
-<PageTitle>Office Hubs & Geofence - TechnoArt</PageTitle>
+<PageTitle>Office Hubs &amp; Geofence - TechnoArt</PageTitle>
 
+<PermissionGuard ModuleKey="OFFICE_HUBS">
 <div class="container-fluid py-2 py-md-4 px-2 px-md-3" style="max-width: 100%; overflow-x: hidden;">
     <!-- Header -->
     <div class="d-flex flex-column flex-sm-row justify-content-between align-items-start align-items-sm-center mb-4 gap-3">
@@ -166,6 +167,7 @@
         </div>
     }
 </div>
+</PermissionGuard>
 
 @code {
     private bool showModal = false;
@@ -395,6 +397,14 @@
         if (string.IsNullOrWhiteSpace(formName))
         {
             statusMessage = "Please enter branch name.";
+            isSuccess = false;
+            return;
+        }
+
+        var coordCheck = InputValidator.ValidateCoordinates(formLatitude, formLongitude, formRadius);
+        if (!coordCheck.IsValid)
+        {
+            statusMessage = coordCheck.ErrorMessage;
             isSuccess = false;
             return;
         }

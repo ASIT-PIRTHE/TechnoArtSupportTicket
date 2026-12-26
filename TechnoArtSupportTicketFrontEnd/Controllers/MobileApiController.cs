@@ -16,13 +16,23 @@ namespace TechnoArtSupportTicketFrontEnd.Controllers
         private readonly IHttpClientFactory _clientFactory;
         private readonly IConfiguration _config;
         private readonly IEmailService? _emailService;
+        private readonly LoginRateLimiterService? _rateLimiter;
+        private readonly PasswordSecurityService _passwordSecurity;
 
-        public MobileApiController(ApiService apiService, IHttpClientFactory clientFactory, IConfiguration config, IEmailService? emailService = null)
+        public MobileApiController(
+            ApiService apiService,
+            IHttpClientFactory clientFactory,
+            IConfiguration config,
+            IEmailService? emailService = null,
+            LoginRateLimiterService? rateLimiter = null,
+            PasswordSecurityService? passwordSecurity = null)
         {
             _apiService = apiService;
             _clientFactory = clientFactory;
             _config = config;
             _emailService = emailService;
+            _rateLimiter = rateLimiter;
+            _passwordSecurity = passwordSecurity ?? new PasswordSecurityService(config);
         }
 
         // ====================================================================
@@ -454,12 +464,56 @@ namespace TechnoArtSupportTicketFrontEnd.Controllers
             try
             {
                 var cleanId = userIdentifier.Trim();
+                var ip = HttpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown";
+                var userRateKey = $"mob_u:{cleanId}";
+                var ipRateKey = $"mob_ip:{ip}";
+
+                if (_rateLimiter != null)
+                {
+                    var uStatus = _rateLimiter.CheckStatus(userRateKey);
+                    var ipStatus = _rateLimiter.CheckStatus(ipRateKey);
+                    if (uStatus.IsLockedOut || ipStatus.IsLockedOut)
+                    {
+                        var wait = uStatus.IsLockedOut ? uStatus.RetryAfter : ipStatus.RetryAfter;
+                        var mins = Math.Max(1, (int)Math.Ceiling(wait.TotalMinutes));
+                        return StatusCode(429, new
+                        {
+                            success = false,
+                            message = $"Too many failed login attempts. Please try again in {mins} minute(s).",
+                            retryAfterSeconds = (int)Math.Ceiling(wait.TotalSeconds)
+                        });
+                    }
+                }
+
                 var client = _clientFactory.CreateClient("SupportAPI");
-                var authPayload = new { userId = cleanId, username = cleanId, password = request.Password };
+                var passwordSha512 = PasswordSecurityService.ComputeSha512Hex(request.Password);
+                var authPayload = new
+                {
+                    userId = cleanId,
+                    username = cleanId,
+                    password = request.Password,
+                    passwordSha512 = passwordSha512
+                };
                 var response = await client.PostAsJsonAsync("api/auth/login", authPayload);
+
+                // Support external Auth API comparing against the SHA-512 [Password] column,
+                // then strictly verify/upgrade BCrypt ([PasswordHash]) immediately below before returning JWT.
+                if (response.StatusCode == System.Net.HttpStatusCode.Unauthorized || response.StatusCode == System.Net.HttpStatusCode.BadRequest)
+                {
+                    var shaPayload = new
+                    {
+                        userId = cleanId,
+                        username = cleanId,
+                        password = passwordSha512,
+                        passwordSha512 = passwordSha512
+                    };
+                    response = await client.PostAsJsonAsync("api/auth/login", shaPayload);
+                }
 
                 if (!response.IsSuccessStatusCode)
                 {
+                    _rateLimiter?.RecordFailure(userRateKey);
+                    _rateLimiter?.RecordFailure(ipRateKey);
                     return Unauthorized(new { success = false, message = "Invalid credentials or unauthorized account." });
                 }
 
@@ -474,6 +528,18 @@ namespace TechnoArtSupportTicketFrontEnd.Controllers
                 {
                     return Unauthorized(new { success = false, message = "Authentication failed: No access token issued." });
                 }
+
+                // Enforce BCrypt ([PasswordHash]) + SHA-512 ([Password]) verification & auto-upgrade on first login
+                var (bcryptOk, bcryptErr) = await _passwordSecurity.VerifyAndUpgradeBcryptViaSpAsync(_apiService, token, cleanId, request.Password);
+                if (!bcryptOk)
+                {
+                    _rateLimiter?.RecordFailure(userRateKey);
+                    _rateLimiter?.RecordFailure(ipRateKey);
+                    return Unauthorized(new { success = false, message = string.IsNullOrEmpty(bcryptErr) ? "Invalid credentials." : bcryptErr });
+                }
+
+                _rateLimiter?.RecordSuccess(userRateKey);
+                _rateLimiter?.RecordSuccess(ipRateKey);
 
                 var (userId, username, role, tenantId) = GetUserContextFromToken(token);
                 var branchCtx = await ResolveUserBranchContextAsync(token, userId, username, tenantId, result);
